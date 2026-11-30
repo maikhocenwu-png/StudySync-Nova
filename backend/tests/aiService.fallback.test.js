@@ -1,0 +1,156 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { settle } = require('./helpers');
+
+// ---- a fake Gemini client: no network, no API key, no quota used ----
+const calls = [];                       // every request the code sent to "Gemini"
+let behave = async () => '[]';          // what the fake Gemini does on the next call
+class FakeGoogleGenAI {
+  constructor() {
+    this.models = {
+      generateContent: async (request) => {
+        calls.push(request);
+        return { text: await behave(request, calls.length) };
+      }
+    };
+  }
+}
+const genaiPath = require.resolve('@google/genai');
+require.cache[genaiPath] = { id: genaiPath, filename: genaiPath, loaded: true, exports: { GoogleGenAI: FakeGoogleGenAI } };
+
+// A throwaway question bank, so the real data file is never touched
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-fallback-'));
+const bankFile = path.join(dir, 'bank.json');
+process.env.QUESTION_BANK_FILE = bankFile;
+
+const { generateQuestions } = require('../src/services/aiService');
+const { addToBank } = require('../src/services/questionBank');
+
+const { mock } = test;
+
+test.beforeEach(() => {
+  calls.length = 0;
+  behave = async () => '[]';
+  fs.rmSync(bankFile, { force: true });
+  process.env.GEMINI_API_KEY = 'test-key';
+  process.env.GEMINI_MODEL = 'model-a';
+  process.env.GEMINI_FALLBACK_MODEL = 'model-b';
+  mock.timers.enable({ apis: ['setTimeout'] });   // retry waits and the 12 s timeout run instantly
+  mock.method(console, 'error', () => {});         // keep the test output clean
+});
+test.afterEach(() => { mock.timers.reset(); mock.restoreAll(); });
+test.after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+
+// helper: 5 valid questions whose correct choice text starts with "right"
+const goodSet = (prefix = 'Question') =>
+  Array.from({ length: 5 }, (_, i) => ({
+    question: `${prefix} number ${i + 1} about linked lists?`,
+    choices: [`right ${i}`, `wrong x ${i}`, `wrong y ${i}`, `wrong z ${i}`],
+    correctIndex: 0
+  }));
+
+const ask = (extra = {}) =>
+  settle(generateQuestions({ topicTitle: 'Linked Lists', difficulty: 'beginner', ...extra }), mock);
+
+test('no API key: returns mock questions and never calls Gemini', async () => {
+  delete process.env.GEMINI_API_KEY;
+  const result = await ask();
+  assert.equal(result.source, 'mock');
+  assert.equal(result.questions.length, 5);
+  assert.equal(calls.length, 0);
+});
+
+test('a good answer from Gemini is returned with source "gemini"', async () => {
+  behave = async () => JSON.stringify(goodSet());
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.equal(result.questions.length, 5);
+  assert.equal(calls.length, 1);
+});
+
+test('shuffling the choices never loses the correct answer', async () => {
+  behave = async () => JSON.stringify(goodSet());
+  const { questions } = await ask();
+  for (const q of questions) assert.match(q.choices[q.correctIndex], /^right/);
+});
+
+test('markdown code fences around the JSON are tolerated', async () => {
+  behave = async () => '```json\n' + JSON.stringify(goodSet()) + '\n```';
+  assert.equal((await ask()).source, 'gemini');
+});
+
+test('the request contains the course, topic, level, avoid-list and asks for JSON', async () => {
+  behave = async () => JSON.stringify(goodSet());
+  await ask({ courseCode: 'CISC 3130', courseName: 'Data Structures', difficulty: 'advanced', avoid: ['Old question?'] });
+  const { contents, model, config } = calls[0];
+  for (const text of ['CISC 3130', 'Data Structures', 'Linked Lists', 'advanced', 'Old question?', 'Do not repeat']) {
+    assert.ok(contents.includes(text), `prompt should mention "${text}"`);
+  }
+  assert.equal(model, 'model-a');
+  assert.equal(config.responseMimeType, 'application/json');
+});
+
+test('good Gemini questions are saved to the question bank', async () => {
+  behave = async () => JSON.stringify(goodSet());
+  await ask();
+  const stored = JSON.parse(fs.readFileSync(bankFile, 'utf8'));
+  assert.equal(stored['linked lists|beginner'].length, 5);
+});
+
+test('retry: a 503 on the first attempt, then success, still gives Gemini questions', async () => {
+  behave = async (_req, n) => {
+    if (n === 1) throw new Error('503 UNAVAILABLE high demand');
+    return JSON.stringify(goodSet());
+  };
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.deepEqual(calls.map(c => c.model), ['model-a', 'model-a']);
+});
+
+test('the third attempt switches to the backup model', async () => {
+  behave = async (_req, n) => {
+    if (n < 3) throw new Error('503 UNAVAILABLE');
+    return JSON.stringify(goodSet());
+  };
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.deepEqual(calls.map(c => c.model), ['model-a', 'model-a', 'model-b']);
+});
+
+test('malformed output (3 choices instead of 4) on every attempt falls back to mock', async () => {
+  const bad = goodSet().map(q => ({ ...q, choices: q.choices.slice(0, 3) }));
+  behave = async () => JSON.stringify(bad);
+  const result = await ask();
+  assert.equal(result.source, 'mock');
+  assert.equal(calls.length, 3);
+});
+
+test('text that is not JSON on every attempt falls back to mock', async () => {
+  behave = async () => 'Sorry, I cannot help with that.';
+  assert.equal((await ask()).source, 'mock');
+});
+
+test('a Gemini call that hangs forever is cut off by the timeout and falls back', async () => {
+  behave = () => new Promise(() => {}); // never answers
+  const result = await ask();
+  assert.equal(result.source, 'mock');
+  assert.equal(calls.length, 3);
+});
+
+test('when Gemini fails but the bank has questions, saved questions are used (source "bank")', async () => {
+  addToBank('Linked Lists', 'beginner', goodSet('Saved'));
+  behave = async () => { throw new Error('503 UNAVAILABLE'); };
+  const result = await ask();
+  assert.equal(result.source, 'bank');
+  assert.equal(result.questions.length, 5);
+  for (const q of result.questions) assert.match(q.choices[q.correctIndex], /^right/);
+});
+
+test('when Gemini fails and the bank is empty for that topic, mock questions are used', async () => {
+  addToBank('Stacks', 'beginner', goodSet('Other topic')); // a different topic does not help
+  behave = async () => { throw new Error('503 UNAVAILABLE'); };
+  assert.equal((await ask()).source, 'mock');
+});

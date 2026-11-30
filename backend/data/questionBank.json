@@ -1,0 +1,388 @@
+{
+  "linked lists|beginner": [
+    {
+      "question": "What is the primary structural advantage of a singly linked list over a standard array in computer memory?",
+      "choices": [
+        "Linked list nodes can be stored anywhere in memory without requiring contiguous allocation.",
+        "Linked list elements can be accessed directly by their numerical index in constant time.",
+        "Linked lists automatically allocate extra memory space for future elements to prevent resizing.",
+        "Linked list data values do not need to share the same data type within the same structure."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider traversing a singly linked list. What is the fundamental purpose of the 'next' pointer inside each node?",
+      "choices": [
+        "To store the exact numerical index of the current node for fast binary searching.",
+        "To hold the memory address of the immediately preceding node in the sequence.",
+        "To maintain the sequential order by storing the memory address of the subsequent node.",
+        "To keep track of the total number of remaining nodes until the end of the list."
+      ],
+      "correctIndex": 2
+    },
+    {
+      "question": "Suppose you want to insert a new node at the very beginning of a singly linked list that currently has a head pointer. Which of these steps must you perform first?",
+      "choices": [
+        "Update the head pointer to point directly to the newly created node.",
+        "Set the next pointer of the new node to point to the current head node.",
+        "Traverse all the way to the last node to update the tail reference.",
+        "Iterate through the entire list to recalculate the updated size counter."
+      ],
+      "correctIndex": 1
+    },
+    {
+      "question": "Why does finding the length or size of a singly linked list typically take O(n) time complexity?",
+      "choices": [
+        "The list size is constantly changing, so it must be recalculated by the operating system.",
+        "Nodes are stored randomly, requiring a hash function lookup for every single element.",
+        "There is no built-in index, so you must traverse every node from the head to the end.",
+        "The memory addresses of the nodes must be sorted numerically before counting."
+      ],
+      "correctIndex": 2
+    },
+    {
+      "question": "When deleting a node from the middle of a singly linked list, why must you keep track of the node just before the one being removed?",
+      "choices": [
+        "You need to redirect the previous node's next pointer to bypass the deleted node.",
+        "You must free the memory of the preceding node alongside the target node.",
+        "The previous node contains the numerical index needed to perform the deletion.",
+        "You cannot safely read data from the target node without reading the previous one."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Suppose you have a pointer to a specific node in the middle of a singly linked list. What is the time complexity to delete this node if you are not given a pointer to the head of the list?",
+      "choices": [
+        "O(n) because you must traverse from the head to find the predecessor",
+        "O(1) because you can directly update the previous node's pointer",
+        "O(n) because you must copy all subsequent node data forward",
+        "O(1) because you already have direct memory access to the target"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "What is the primary reason for keeping a separate pointer to the tail node in addition to the head pointer in a singly linked list?",
+      "choices": [
+        "To allow efficient O(1) insertions at the very end of the list",
+        "To allow the linked list to be traversed in the reverse direction",
+        "To reduce the total memory consumption required by the nodes",
+        "To prevent memory leaks when deleting nodes from the front"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider the following code snippet designed to traverse a singly linked list using a pointer `curr`:\n\nNode* curr = head;\nwhile (curr != nullptr) {\n    cout << curr->data << endl;\n    curr = curr->next;\n}\n\nWhat would happen if the line `curr = curr->next;` was accidentally omitted from the loop?",
+      "choices": [
+        "The program would enter an infinite loop printing the head value",
+        "The program would crash immediately due to a null pointer dereference",
+        "Only the final node of the linked list would be printed to the screen",
+        "The compiler would throw a syntax error due to an uninitialized variable"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "When implementing a queue data structure using a singly linked list, at which end should elements typically be inserted and removed to achieve optimal O(1) time complexity for both operations?",
+      "choices": [
+        "Insert at tail and remove from head",
+        "Insert at head and remove from tail",
+        "Insert at head and remove from head",
+        "Insert at tail and remove from tail"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Which of the following best describes how memory is allocated for a linked list compared to a static array?",
+      "choices": [
+        "Nodes are allocated dynamically on the heap as needed",
+        "Nodes are stored in a single contiguous block of memory",
+        "Nodes are automatically placed on the program execution stack",
+        "Nodes are restricted to a fixed size determined at compile time"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "What happens when you attempt to access the element at index 3 of a singly linked list using the standard bracket notation like my_list[3]?",
+      "choices": [
+        "It causes a compilation error because linked lists do not support random access.",
+        "It returns the fourth element by automatically traversing the list behind the scenes.",
+        "It throws a runtime exception because indices are only supported in doubly linked lists.",
+        "It retrieves the correct value in constant time by utilizing the head pointer memory address."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Suppose you want to insert a new node immediately after a given node `p` in a singly linked list. Which sequence of pointer assignments is correct to avoid losing the rest of the list?",
+      "choices": [
+        "newNode->next = p->next; p->next = newNode;",
+        "p->next = newNode; newNode->next = p->next;",
+        "p->next = p->next; newNode->next = p;",
+        "newNode->next = p; p->next = newNode->next;"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Why is it generally necessary to pass the head pointer of a singly linked list by reference (or pass a pointer to the head pointer) into a function that inserts a new node at the very beginning?",
+      "choices": [
+        "To allow the function to update the original head variable to point to the new node.",
+        "To prevent the compiler from garbage collecting the newly allocated node memory.",
+        "To ensure that the traversal loop can reach the tail node without stopping early.",
+        "To change the data type of the head node from a local pointer to a global reference."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider a standard singly linked list where every node contains an integer data field and a next pointer. What is the minimum number of pointer variables that must be updated to delete the first node of the list?",
+      "choices": [
+        "Only the head pointer must be updated to point to the second node.",
+        "Both the head pointer and the next pointer of the deleted node must be updated.",
+        "Every pointer in the entire linked list must be shifted down by one position.",
+        "Only the next pointer of the tail node must be updated to point to null."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "How does a circular linked list fundamentally differ from a standard singly linked list in its structural definition?",
+      "choices": [
+        "The next pointer of the tail node points back to the head node instead of nullptr.",
+        "The head pointer is stored inside the tail node instead of existing as a separate variable.",
+        "Every node contains two next pointers pointing forward and backward simultaneously.",
+        "The data values stored inside the nodes are automatically kept in sorted order."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "What is the primary advantage of a doubly linked list over a singly linked list?",
+      "choices": [
+        "It allows traversal in both forward and backward directions.",
+        "It requires half the memory per node to store data.",
+        "It eliminates the need for any pointer variables entirely.",
+        "It guarantees continuous memory allocation for all nodes."
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider a standard singly linked list. Why does finding the length of the list take O(n) time instead of O(1) time?",
+      "choices": [
+        "The nodes are not stored in contiguous memory locations.",
+        "The list size must be computed by traversing every node.",
+        "Pointers cannot be read more than once during execution.",
+        "Integer variables cannot store numbers larger than the list size."
+      ],
+      "correctIndex": 1
+    },
+    {
+      "question": "Suppose you are given a pointer to the head of a singly linked list. What is the time complexity to append a new node to the very end of the list if you do not maintain a tail pointer?",
+      "choices": [
+        "O(1)",
+        "O(n)",
+        "O(log n)",
+        "O(n^2)"
+      ],
+      "correctIndex": 1
+    },
+    {
+      "question": "In a singly linked list node structure, what does the next pointer typically store?",
+      "choices": [
+        "The integer value held by the subsequent node",
+        "The memory address of the next node in the list",
+        "The total number of remaining nodes in the list",
+        "The memory address of the previous node in the list"
+      ],
+      "correctIndex": 1
+    },
+    {
+      "question": "What is the standard value assigned to the next pointer of the final node in a singly linked list?",
+      "choices": [
+        "A pointer to the head node",
+        "A null pointer or equivalent",
+        "A pointer to itself in a loop",
+        "An uninitialized memory address"
+      ],
+      "correctIndex": 1
+    },
+    {
+      "question": "Suppose you traverse a singly linked list using a temporary pointer `curr`, starting at the head. Which condition correctly indicates that `curr` has reached the final node of the list?",
+      "choices": [
+        "curr->next == NULL",
+        "curr == NULL",
+        "curr->data == NULL",
+        "curr->prev == NULL"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider a function designed to print every element in a singly linked list given its head pointer. What is the primary reason this traversal takes O(n) time?",
+      "choices": [
+        "Each node must be visited sequentially through its pointer",
+        "The nodes are stored in contiguous memory locations",
+        "The list must be sorted before it can be printed safely",
+        "A temporary pointer must be copied for every single node"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "When dynamically allocating a new node for a linked list in C++, which operator is typically used to access the member variables of the newly created node through a pointer?",
+      "choices": [
+        "The arrow operator",
+        "The dot operator",
+        "The scope operator",
+        "The dereference operator"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider the following code snippet intended to advance a pointer to the next node:\n\ncurr = curr->next;\n\nWhat would happen if this statement is executed when `curr` is already pointing to the last node of the list?",
+      "choices": [
+        "curr becomes NULL",
+        "curr becomes the head",
+        "curr throws an error",
+        "curr remains unchanged"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Which of the following best describes the main structural difference between the nodes of a singly linked list and a doubly linked list?",
+      "choices": [
+        "An extra pointer to the previous node",
+        "An extra integer to store the list size",
+        "An extra data field for storing strings",
+        "An extra boolean flag for visited state"
+      ],
+      "correctIndex": 0
+    }
+  ],
+  "linked lists|advanced": [
+    {
+      "question": "Consider a standard singly linked list where you maintain only a head pointer. Which of the following operations has a guaranteed worst-case time complexity that differs between maintaining a tail pointer versus not maintaining one?",
+      "choices": [
+        "Accessing the kth element from the beginning of the list",
+        "Inserting a new node immediately after a given node reference",
+        "Appending a new node to the very end of the linked list",
+        "Deleting the first node currently present in the list"
+      ],
+      "correctIndex": 2
+    },
+    {
+      "question": "When implementing a lock-free concurrent singly linked list using Compare-And-Swap (CAS), what is the primary danger addressed by using tagged pointer references (ABA problem mitigation)?",
+      "choices": [
+        "A node's memory being prematurely reclaimed and reused while another thread holds a stale pointer",
+        "A thread failing to detect that a node's value changed and reverted back between consecutive reads",
+        "Two competing threads simultaneously modifying the head pointer and causing a memory leak",
+        "The garbage collector failing to traverse cyclic references created during concurrent node insertion"
+      ],
+      "correctIndex": 1
+    },
+    {
+      "question": "Analyze the following C++ function designed to reverse a singly linked list iteratively:\n\nNode* reverse(Node* head) {\n    Node* prev = nullptr;\n    Node* curr = head;\n    while (curr != nullptr) {\n        Node* nextTemp = curr->next;\n        curr->next = prev;\n        prev = curr;\n        curr = nextTemp;\n    }\n    return prev;\n}\n\nWhat is the primary bug or edge case mishandled in this implementation?",
+      "choices": [
+        "It fails to update the head pointer of the original calling scope, resulting in a dangling reference",
+        "It causes a segmentation fault when given a list containing an even number of total nodes",
+        "It leaks memory by failing to deallocate the intermediate temporary pointer nextTemp",
+        "None, the implementation is completely correct and handles empty and single-node lists properly"
+      ],
+      "correctIndex": 3
+    }
+  ],
+  "inheritance|beginner": [
+    {
+      "question": "What is the primary purpose of using inheritance in object-oriented programming?",
+      "choices": [
+        "To allow a new class to adopt and extend the properties and methods of an existing class",
+        "To automatically optimize the execution speed of methods inside the parent class",
+        "To hide private variables from other classes within the same software package",
+        "To enforce that all subclasses must implement every single method from scratch"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider a class Dog that inherits from a class Animal. Which of the following best describes their relationship?",
+      "choices": [
+        "Animal is a subclass and Dog is its superclass",
+        "Dog is a superclass and Animal is its subclass",
+        "Dog is a subclass and Animal is its superclass",
+        "Animal and Dog are completely unrelated sibling classes"
+      ],
+      "correctIndex": 2
+    },
+    {
+      "question": "When a subclass overrides a method from its superclass, what happens?",
+      "choices": [
+        "The subclass provides its own specific implementation of that inherited method",
+        "The compiler permanently deletes the original method from the superclass",
+        "The program throws a runtime error whenever the parent method is called",
+        "The subclass is forced to use the exact same method body as the superclass"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Why would a subclass call the superclass constructor using a keyword like super()?",
+      "choices": [
+        "To ensure that inherited fields from the parent class are properly initialized",
+        "To replace all methods in the parent class with new default behaviors",
+        "To convert the current object instance into an instance of the parent class",
+        "To bypass private access restrictions and modify parent variables directly"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Suppose class Vehicle has a method start() and class Car inherits from Vehicle. If Car does not define its own start() method, what happens when you call start() on a Car object?",
+      "choices": [
+        "It executes the start() method defined in the Vehicle class",
+        "It causes a compile-time error because Car lacks the method",
+        "It runs an empty default method provided automatically by the system",
+        "It triggers an infinite recursion loop between the two classes"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "What is the term for a class that is used as a basis for inheritance, from which other classes derive their properties and methods?",
+      "choices": [
+        "A base class that provides shared functionality",
+        "An instance class that creates object templates",
+        "A static class that cannot be inherited from",
+        "A utility class that contains only helper methods"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Consider a class Cat that inherits from Animal. Which statement accurately describes their type compatibility in most object-oriented languages?",
+      "choices": [
+        "A Cat reference can be assigned to an Animal variable safely",
+        "An Animal reference can always be assigned to a Cat variable",
+        "Cat and Animal are completely independent types in memory",
+        "An Animal object can only be created using a Cat constructor"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "Suppose class Employee has a protected field String name. How does a subclass Manager typically access this inherited field?",
+      "choices": [
+        "Directly by its name within the subclass methods",
+        "Only through a public getter method defined in Employee",
+        "By declaring a new private field with the exact same name",
+        "Using an external pointer to the parent class memory"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "What is dynamic method dispatch in the context of inheritance?",
+      "choices": [
+        "Resolving which overridden method to execute at runtime based on object type",
+        "Loading new parent classes into memory while the program is running",
+        "Changing a variable's data type automatically during an assignment",
+        "Determining which constructor to call before the subclass initializes"
+      ],
+      "correctIndex": 0
+    },
+    {
+      "question": "When designing a class hierarchy, when should you choose composition over inheritance?",
+      "choices": [
+        "When the relationship is best described as has-a rather than is-a",
+        "When you need all subclasses to share the exact same method implementations",
+        "When the superclass contains private fields that must be hidden",
+        "When you want the subclass to automatically inherit all constructors"
+      ],
+      "correctIndex": 0
+    }
+  ]
+}

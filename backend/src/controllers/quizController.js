@@ -1,6 +1,6 @@
 const { Op } = require('sequelize');
 const { nextDifficulty } = require('../services/adaptiveService');
-const { User, Topic, Quiz, Question, StudyMaterial } = require('../models');
+const { User, Topic, Quiz, Question, StudyMaterial, Course } = require('../models');
 const { generateQuestions } = require('../services/aiService');
 
 // POST /api/quizzes   body: { topic_id, difficulty? }
@@ -9,19 +9,20 @@ async function createQuiz(req, res) {
     const { topic_id } = req.body;
     if (!topic_id) return res.status(400).json({ error: 'topic_id is required' });
 
-    const topic = await Topic.findByPk(topic_id);
+    // 3b: load the course together with the topic
+    const topic = await Topic.findByPk(topic_id, { include: [Course] });
     if (!topic) return res.status(404).json({ error: 'Topic not found' });
 
     const user = await User.findByPk(req.user.id);
 
     let difficulty = req.body.difficulty;
     if (!difficulty) {
-    // Adapt to the student's most recent finished quiz on this topic
-    const last = await Quiz.findOne({
+      // Adapt to the student's most recent finished quiz on this topic
+      const last = await Quiz.findOne({
         where: { user_id: user.id, topic_id: topic.id, completed_at: { [Op.ne]: null } },
         order: [['completed_at', 'DESC']]
-    });
-    difficulty = last ? nextDifficulty(last.difficulty, last.score) : user.difficulty_pref;
+      });
+      difficulty = last ? nextDifficulty(last.difficulty, last.score) : user.difficulty_pref;
     }
 
     if (!['beginner', 'intermediate', 'advanced'].includes(difficulty)) {
@@ -34,10 +35,23 @@ async function createQuiz(req, res) {
       order: [['created_at', 'DESC']]
     });
 
+    // 3c: the last 10 questions this student saw on this topic
+    const earlier = await Question.findAll({
+      include: [{ model: Quiz, where: { user_id: user.id, topic_id: topic.id }, attributes: [] }],
+      order: [['id', 'DESC']],
+      limit: 10,
+      attributes: ['prompt']
+    });
+    const avoid = earlier.map(q => q.prompt);
+
+    // 3d: pass course context and the avoid list to Gemini
     const { questions, source } = await generateQuestions({
+      courseCode: topic.Course ? topic.Course.code : '',
+      courseName: topic.Course ? topic.Course.name : '',
       topicTitle: topic.title,
       notesText: material ? material.content : '',
-      difficulty
+      difficulty,
+      avoid
     });
 
     const quiz = await Quiz.create({ user_id: user.id, topic_id: topic.id, difficulty });
