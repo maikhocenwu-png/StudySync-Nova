@@ -81,3 +81,24 @@ test('if the bank file cannot be written, saving fails quietly and never breaks 
     process.env.QUESTION_BANK_FILE = saved;
   }
 });
+
+test('exclude: questions the caller already has are skipped', () => {
+  const all = makeQuestions(8);
+  addToBank('Linked Lists', 'beginner', all);
+  const exclude = all.slice(0, 3).map(x => x.question);
+  const picked = pickFromBank('Linked Lists', 'beginner', 5, exclude);
+  assert.equal(picked.length, 5);
+  assert.ok(picked.every(x => !exclude.includes(x.question)));
+});
+
+test('exclude: returns null when too few questions are left after skipping', () => {
+  const all = makeQuestions(5);
+  addToBank('Linked Lists', 'beginner', all);
+  assert.equal(pickFromBank('Linked Lists', 'beginner', 5, [all[0].question]), null);
+});
+
+test('exclude: matching ignores capital letters and extra spaces', () => {
+  const all = makeQuestions(6);
+  addToBank('Linked Lists', 'beginner', all);
+  assert.equal(pickFromBank('Linked Lists', 'beginner', 5, ['  ' + all[0].question.toUpperCase() + ' ']).length, 5);
+});

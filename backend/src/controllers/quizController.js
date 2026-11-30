@@ -53,6 +53,8 @@ async function createQuiz(req, res) {
       difficulty,
       avoid
     });
+    // One line per quiz, so you can count how often Gemini, the bank or the mock served it
+    console.log(`[quiz] source=${source} topic=${topic.id} difficulty=${difficulty} questions=${questions.length}`);
 
     const quiz = await Quiz.create({ user_id: user.id, topic_id: topic.id, difficulty });
     const saved = await Question.bulkCreate(
@@ -117,4 +119,4 @@ async function submitQuiz(req, res) {
   }
 }
 
-module.exports = { createQuiz, submitQuiz };
+module.exports = { createQuiz, submitQuiz };

@@ -19,7 +19,10 @@ class FakeGoogleGenAI {
   }
 }
 const genaiPath = require.resolve('@google/genai');
-require.cache[genaiPath] = { id: genaiPath, filename: genaiPath, loaded: true, exports: { GoogleGenAI: FakeGoogleGenAI } };
+require.cache[genaiPath] = { id: genaiPath, filename: genaiPath, loaded: true, exports: {
+  GoogleGenAI: FakeGoogleGenAI,
+  Type: { ARRAY: 'ARRAY', OBJECT: 'OBJECT', STRING: 'STRING', INTEGER: 'INTEGER' }
+} };
 
 // A throwaway question bank, so the real data file is never touched
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-fallback-'));
@@ -93,6 +96,15 @@ test('the request contains the course, topic, level, avoid-list and asks for JSO
   assert.equal(config.responseMimeType, 'application/json');
 });
 
+test('the request asks Gemini for a response schema: an array of {question, choices, correctIndex}', async () => {
+  behave = async () => JSON.stringify(goodSet());
+  await ask();
+  const { responseSchema } = calls[0].config;
+  assert.equal(responseSchema.type, 'ARRAY');
+  assert.deepEqual(responseSchema.items.required, ['question', 'choices', 'correctIndex']);
+  assert.equal(responseSchema.items.properties.correctIndex.type, 'INTEGER');
+});
+
 test('good Gemini questions are saved to the question bank', async () => {
   behave = async () => JSON.stringify(goodSet());
   await ask();
@@ -153,4 +165,73 @@ test('when Gemini fails and the bank is empty for that topic, mock questions are
   addToBank('Stacks', 'beginner', goodSet('Other topic')); // a different topic does not help
   behave = async () => { throw new Error('503 UNAVAILABLE'); };
   assert.equal((await ask()).source, 'mock');
+});
+
+// =================== keeping the good questions (salvage) ===================
+const bad = (q) => ({ ...q, choices: q.choices.slice(0, 3) }); // only 3 choices = invalid
+
+test('salvage: 3 good + 2 bad questions are kept, and the next attempt asks only for the 2 missing', async () => {
+  const first = goodSet('First');
+  const second = goodSet('Second').slice(0, 2);
+  behave = async (_req, n) => JSON.stringify(n === 1 ? [...first.slice(0, 3), bad(first[3]), bad(first[4])] : second);
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.equal(result.questions.length, 5);
+  assert.equal(calls.length, 2);
+  assert.ok(calls[1].contents.includes('Write 2 multiple-choice questions'));
+  assert.ok(calls[1].contents.includes(first[0].question), 'the kept questions are listed as "do not repeat"');
+});
+
+test('salvage: a question repeated inside one answer is only kept once', async () => {
+  const set = goodSet('Dup');
+  behave = async (_req, n) => JSON.stringify(n === 1 ? [set[0], set[0], set[1], set[2], set[3]] : [set[4]]);
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.equal(new Set(result.questions.map(q => q.question)).size, 5);
+});
+
+test('salvage: if Gemini never completes the set, the gap is filled from the bank (source "mixed")', async () => {
+  const mine = goodSet('Mine');
+  addToBank('Linked Lists', 'beginner', goodSet('Saved'));            // 5 saved questions
+  behave = async (_req, n) => JSON.stringify(n === 1 ? mine.slice(0, 4) : []); // 4 good, then nothing usable
+  const result = await ask();
+  assert.equal(result.source, 'mixed');
+  assert.equal(result.questions.length, 5);
+  const texts = result.questions.map(q => q.question);
+  assert.equal(new Set(texts).size, 5, 'no question appears twice');
+  assert.equal(texts.filter(t => t.startsWith('Mine')).length, 4);
+});
+
+test('salvage: if the bank cannot fill the gap, the shorter Gemini quiz is returned (never mock questions)', async () => {
+  const mine = goodSet('Mine');
+  behave = async (_req, n) => JSON.stringify(n === 1 ? mine.slice(0, 4) : []);
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.equal(result.questions.length, 4);
+  assert.ok(result.questions.every(q => !q.question.startsWith('[Mock]')));
+});
+
+test('salvage: only 1 good question is not enough, so it falls back to mock', async () => {
+  const mine = goodSet('Mine');
+  behave = async (_req, n) => JSON.stringify(n === 1 ? mine.slice(0, 1) : []);
+  const result = await ask();
+  assert.equal(result.source, 'mock');
+  assert.equal(result.questions.length, 5);
+});
+
+test('bank fallback prefers questions the student has not seen yet', async () => {
+  const saved = goodSet('Saved');
+  addToBank('Linked Lists', 'beginner', [...saved, ...goodSet('Extra')]);   // 10 saved questions
+  behave = async () => { throw new Error('503 UNAVAILABLE'); };
+  const result = await ask({ avoid: saved.map(q => q.question) });
+  assert.equal(result.source, 'bank');
+  assert.ok(result.questions.every(q => q.question.startsWith('Extra')));
+});
+
+test('bank fallback repeats seen questions rather than showing mock ones when nothing new is left', async () => {
+  const saved = goodSet('Saved');
+  addToBank('Linked Lists', 'beginner', saved);
+  behave = async () => { throw new Error('503 UNAVAILABLE'); };
+  const result = await ask({ avoid: saved.map(q => q.question) });
+  assert.equal(result.source, 'bank');
 });

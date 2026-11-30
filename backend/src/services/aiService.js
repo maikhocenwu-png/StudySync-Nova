@@ -1,4 +1,4 @@
-const { GoogleGenAI } = require('@google/genai');
+const { GoogleGenAI, Type } = require('@google/genai');
 const { addToBank, pickFromBank } = require('./questionBank');
 
 // ---------- Mock generator (no network, always works) ----------
@@ -53,6 +53,38 @@ function isValidQuestionSet(data) {
     ) &&
     new Set(data.map(q => q.question.trim().toLowerCase())).size === data.length
   );
+}
+
+// Keep the usable questions from a Gemini answer, one by one, instead of rejecting the whole batch
+// because a single question is bad. Questions whose text is in `exclude` are dropped too.
+function keepValidQuestions(data, exclude = []) {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set(exclude.map(t => String(t).trim().toLowerCase()));
+  const kept = [];
+  for (const q of data) {
+    if (!q || !isValidQuestionSet([q])) continue;
+    const id = q.question.trim().toLowerCase();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    kept.push(q);
+  }
+  return kept;
+}
+
+// The exact shape we want back. Gemini follows this schema, so broken JSON becomes rare.
+function questionSchema() {
+  return {
+    type: Type.ARRAY,
+    items: {
+      type: Type.OBJECT,
+      properties: {
+        question: { type: Type.STRING },
+        choices: { type: Type.ARRAY, items: { type: Type.STRING } },
+        correctIndex: { type: Type.INTEGER }
+      },
+      required: ['question', 'choices', 'correctIndex']
+    }
+  };
 }
 
 // Shuffle the choices and move correctIndex with them (Fisher-Yates)
@@ -134,38 +166,68 @@ async function generateQuestions({
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const notes = notesText ? notesText.slice(0, 6000) : '';
   const courseLabel = [courseCode, courseName].filter(Boolean).join(' ') || 'a college computer science course';
-  const prompt = buildPrompt({ courseLabel, topicTitle, notes, difficulty, count, avoid });
 
   const primary = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const backup = process.env.GEMINI_FALLBACK_MODEL || primary;
   const attempts = [primary, primary, backup];
 
+  // Good questions collected so far. If Gemini only gives some usable ones, we keep them
+  // and the next attempt asks only for the missing ones.
+  let good = [];
+
   for (let i = 0; i < attempts.length; i++) {
     const model = attempts[i];
     try {
+      const need = count - good.length;
+      const prompt = buildPrompt({
+        courseLabel, topicTitle, notes, difficulty, count: need,
+        avoid: [...avoid, ...good.map(q => q.question)]
+      });
+
       const response = await withTimeout(
         ai.models.generateContent({
           model,
           contents: prompt,
-          config: { responseMimeType: 'application/json', temperature: 0.5 }
+          config: { responseMimeType: 'application/json', responseSchema: questionSchema(), temperature: 0.5 }
         }),
         TIMEOUT_MS
       );
 
-      const parsed = safeParseJSON(response.text);
-      if (!isValidQuestionSet(parsed)) {
+      const fresh = keepValidQuestions(
+        safeParseJSON(response.text),
+        [...avoid, ...good.map(q => q.question)]
+      );
+      if (fresh.length === 0) {
         throw new Error('Gemini returned an unexpected format');
       }
-      addToBank(topicTitle, difficulty, parsed);
-      return { questions: parsed.map(shuffleChoices), source: 'gemini' };
+      addToBank(topicTitle, difficulty, fresh);
+      good = [...good, ...fresh.slice(0, need)];
+
+      if (good.length >= count) {
+        return { questions: good.map(shuffleChoices), source: 'gemini' };
+      }
+      throw new Error(`only ${good.length} of ${count} usable questions so far`);
     } catch (err) {
       console.error(`Gemini attempt ${i + 1} of ${attempts.length} (${model}) failed:`, err.message);
       if (i < attempts.length - 1) await sleep(RETRY_WAITS_MS[i]);
     }
   }
 
+  // Gemini gave some good questions but not all: fill the gap from the bank (never with mocks)
+  const minimum = Math.ceil(count / 2);
+  if (good.length >= minimum) {
+    const missing = count - good.length;
+    const filler = pickFromBank(topicTitle, difficulty, missing, good.map(q => q.question)) || [];
+    console.error(`Gemini gave ${good.length} of ${count} questions, adding ${filler.length} from the bank`);
+    return {
+      questions: [...good, ...filler].map(shuffleChoices),
+      source: filler.length ? 'mixed' : 'gemini'
+    };
+  }
+
   console.error('Gemini failed on every attempt, trying the question bank');
-  const banked = pickFromBank(topicTitle, difficulty, count);
+  // Prefer questions the student has not seen; repeating one is still better than a mock question
+  const banked = pickFromBank(topicTitle, difficulty, count, avoid) || pickFromBank(topicTitle, difficulty, count);
   if (banked) {
     return { questions: banked.map(shuffleChoices), source: 'bank' };
   }
@@ -179,6 +241,7 @@ module.exports = {
   mockGenerateQuestions,
   safeParseJSON,
   isValidQuestionSet,
+  keepValidQuestions,
   shuffleChoices,
   buildPrompt
-};
+};

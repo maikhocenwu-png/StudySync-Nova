@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { mock } = test;
 const assert = require('node:assert/strict');
 const { stubModule, fakeRes } = require('./helpers');
 
@@ -51,7 +52,8 @@ stubModule('../src/services/aiService', {
 });
 const { createQuiz, submitQuiz } = require('../src/controllers/quizController');
 
-test.beforeEach(reset);
+test.beforeEach(() => { reset(); mock.method(console, 'log', () => {}); });
+test.afterEach(() => mock.restoreAll());
 
 const create = async (body) => {
   const res = fakeRes();
@@ -134,6 +136,12 @@ test('createQuiz: the correct answers are kept on the server (saved as correct_i
   await create({ topic_id: 1 });
   assert.deepEqual(state.savedQuestions.map(q => q.correct_index), [2, 0, 1, 3, 2]);
   assert.ok(state.savedQuestions.every(q => q.quiz_id === 99));
+});
+
+test('createQuiz: logs which source served the quiz (gemini, bank or mock)', async () => {
+  await create({ topic_id: 1 });
+  const lines = console.log.mock.calls.map(c => c.arguments[0]);
+  assert.ok(lines.some(l => l.includes('source=gemini') && l.includes('topic=1') && l.includes('questions=5')));
 });
 
 test('createQuiz: a database failure returns 500 instead of crashing', async (t) => {

@@ -52,16 +52,18 @@ function shuffled(list) {
 }
 
 // Pick `count` questions: same level first, then other levels of the same topic.
-// Returns null if the bank doesn't have enough.
-function pickFromBank(topicTitle, difficulty, count) {
+// Questions whose text is in `exclude` are skipped. Returns null if the bank doesn't have enough.
+function pickFromBank(topicTitle, difficulty, count, exclude = []) {
+  const skip = new Set(exclude.map(t => String(t).trim().toLowerCase()));
   const bank = loadBank();
   const sameLevel = bank[keyFor(topicTitle, difficulty)] || [];
   const otherLevels = ['beginner', 'intermediate', 'advanced']
     .filter(d => d !== difficulty)
     .flatMap(d => bank[keyFor(topicTitle, d)] || []);
 
-  const pool = [...shuffled(sameLevel), ...shuffled(otherLevels)];
+  const pool = [...shuffled(sameLevel), ...shuffled(otherLevels)]
+    .filter(item => !skip.has(item.question.trim().toLowerCase()));
   return pool.length >= count ? pool.slice(0, count) : null;
 }
 
-module.exports = { addToBank, pickFromBank };
+module.exports = { addToBank, pickFromBank };

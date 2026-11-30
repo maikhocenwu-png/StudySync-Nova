@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  shuffleChoices, isValidQuestionSet, safeParseJSON, mockGenerateQuestions, buildPrompt
+  shuffleChoices, isValidQuestionSet, keepValidQuestions, safeParseJSON, mockGenerateQuestions, buildPrompt
 } = require('../src/services/aiService');
 
 const sample = { question: 'Which choice is the right one?', choices: ['a', 'b', 'c', 'd'], correctIndex: 2 };
@@ -112,4 +112,25 @@ test('prompt only mentions notes and the avoid-list when they are given', () => 
 
 test('an unknown difficulty falls back to the beginner guide', () => {
   assert.ok(buildPrompt({ ...promptArgs, difficulty: 'nonsense' }).includes('Recall and understanding'));
+});
+
+// ---------- keepValidQuestions ----------
+const q = (n) => ({ question: `Question number ${n} is long enough?`, choices: ['a', 'b', 'c', 'd'], correctIndex: 1 });
+
+test('keepValidQuestions: keeps the good ones and drops the bad ones', () => {
+  const data = [q(1), { ...q(2), choices: ['a', 'b', 'c'] }, q(3), null, { question: 'no choices here at all' }];
+  assert.deepEqual(keepValidQuestions(data).map(x => x.question), [q(1).question, q(3).question]);
+});
+
+test('keepValidQuestions: drops repeated questions, ignoring case and spaces', () => {
+  const upper = { ...q(1), question: '  QUESTION NUMBER 1 IS LONG ENOUGH?  ' };
+  assert.equal(keepValidQuestions([q(1), upper, q(2)]).length, 2);
+});
+
+test('keepValidQuestions: drops questions listed in exclude', () => {
+  assert.deepEqual(keepValidQuestions([q(1), q(2)], [q(1).question]).map(x => x.question), [q(2).question]);
+});
+
+test('keepValidQuestions: anything that is not an array gives an empty list', () => {
+  for (const bad of [null, undefined, 'text', 42, {}]) assert.deepEqual(keepValidQuestions(bad), []);
 });
