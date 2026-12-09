@@ -18,7 +18,10 @@ async function seed() {
     }
     console.log(`✅ Seed done: ${newCourses} new course(s), ${newTopics} new topic(s), ${catalog.length} courses in the catalog`);
   } catch (err) {
-    console.error('❌ Seed failed:', err.message);
+    // Connection errors hide their real reason inside nested errors, so dig it out
+    const inner = err.parent || err.original || err;
+    const codes = (inner.errors || []).map(e => e.code || e.message).filter(Boolean);
+    console.error('❌ Seed failed:', err.name, '-', inner.code || '', inner.message || err.message || '', codes.length ? `(${codes.join(', ')})` : '');
   } finally {
     await sequelize.close();
   }

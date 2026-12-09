@@ -8,7 +8,8 @@ const coursesRoutes = require('./routes/courses');
 const app = express();
 // CORS_ORIGIN (optional) limits which website may call the API, e.g. https://studysync-nova.vercel.app
 const allowedOrigins = (process.env.CORS_ORIGIN || '').split(',').map(o => o.trim()).filter(Boolean);
-app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : {}));
+// An empty value or "*" allows any website; otherwise only the listed addresses are allowed
+app.use(cors(allowedOrigins.length && !allowedOrigins.includes('*') ? { origin: allowedOrigins } : {}));
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', message: 'StudySync Nova API is running' }));
