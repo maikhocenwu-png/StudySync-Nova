@@ -10,6 +10,22 @@ export default function Quiz() {
   return <QuizSession key={key} quizData={state.quizData} />;
 }
 
+function StudyLinks({ resources }) {
+  if (!resources || resources.length === 0) return null;
+  return (
+    <section className="card">
+      <h2>Study this topic</h2>
+      <ul className="links">
+        {resources.map((l) => (
+          <li key={l.url}>
+            <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function QuizSession({ quizData }) {
   const { request } = useAuth();
   const { startQuiz, starting, error: startError } = useStartQuiz();
@@ -49,14 +65,34 @@ function QuizSession({ quizData }) {
             <div key={r.question_id} className="card">
               <p><strong>{n + 1}. {r.prompt}</strong></p>
               {r.choices.map((c, i) => {
+                // A text label as well as a color, so the result does not depend on color alone
                 let cls = 'choice';
-                if (i === r.correct_answer) cls += ' correct';
-                else if (i === r.your_answer) cls += ' wrong';
-                return <div key={i} className={cls}>{c}</div>;
+                let tag = '';
+                if (i === r.correct_answer) {
+                  cls += ' correct';
+                  tag = i === r.your_answer ? 'Your answer: correct' : 'Correct answer';
+                } else if (i === r.your_answer) {
+                  cls += ' wrong';
+                  tag = 'Your answer: wrong';
+                }
+                return (
+                  <div key={i} className={cls}>
+                    {tag && <span className="choice-tag">{tag}</span>}
+                    {c}
+                  </div>
+                );
               })}
+              {r.explanation && (
+                <div className="explain">
+                  <strong>{r.correct ? 'Why this is right: ' : 'Why you missed it: '}</strong>
+                  {r.explanation}
+                </div>
+              )}
             </div>
           ))}
         </div>
+
+        <StudyLinks resources={result.resources} />
 
         {startError && <p className="error">{startError}</p>}
         <div className="row-gap">
@@ -102,4 +138,4 @@ function QuizSession({ quizData }) {
       </button>
     </>
   );
-}
+}

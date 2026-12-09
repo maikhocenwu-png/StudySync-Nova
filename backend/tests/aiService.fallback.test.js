@@ -96,12 +96,13 @@ test('the request contains the course, topic, level, avoid-list and asks for JSO
   assert.equal(config.responseMimeType, 'application/json');
 });
 
-test('the request asks Gemini for a response schema: an array of {question, choices, correctIndex}', async () => {
+test('the request asks Gemini for a response schema: an array of {question, choices, correctIndex, explanation}', async () => {
   behave = async () => JSON.stringify(goodSet());
   await ask();
   const { responseSchema } = calls[0].config;
   assert.equal(responseSchema.type, 'ARRAY');
-  assert.deepEqual(responseSchema.items.required, ['question', 'choices', 'correctIndex']);
+  assert.deepEqual(responseSchema.items.required, ['question', 'choices', 'correctIndex', 'explanation']);
+  assert.equal(responseSchema.items.properties.explanation.type, 'STRING');
   assert.equal(responseSchema.items.properties.correctIndex.type, 'INTEGER');
 });
 
@@ -234,4 +235,35 @@ test('bank fallback repeats seen questions rather than showing mock ones when no
   behave = async () => { throw new Error('503 UNAVAILABLE'); };
   const result = await ask({ avoid: saved.map(q => q.question) });
   assert.equal(result.source, 'bank');
+});
+
+// =================== explanations ===================
+test('the prompt asks for an explanation per question and forbids "choice B" style wording', async () => {
+  behave = async () => JSON.stringify(goodSet());
+  await ask();
+  const { contents } = calls[0];
+  assert.ok(contents.includes('"explanation"'));
+  assert.ok(contents.includes('Never refer to choices by letter or position'));
+});
+
+test('explanations survive shuffling and are returned with the questions', async () => {
+  behave = async () => JSON.stringify(goodSet().map((q, i) => ({ ...q, explanation: `Because reason ${i}.` })));
+  const { questions } = await ask();
+  assert.deepEqual(questions.map(q => q.explanation).sort(), [0, 1, 2, 3, 4].map(i => `Because reason ${i}.`));
+});
+
+test('a question without an explanation is still accepted', async () => {
+  behave = async () => JSON.stringify(goodSet());   // goodSet has no explanations
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.equal(result.questions.length, 5);
+});
+
+test('explanations are saved in the question bank and come back when the bank is used', async () => {
+  behave = async () => JSON.stringify(goodSet().map(q => ({ ...q, explanation: 'Saved reason.' })));
+  await ask();
+  behave = async () => { throw new Error('503 UNAVAILABLE'); };
+  const result = await ask();
+  assert.equal(result.source, 'bank');
+  assert.ok(result.questions.every(q => q.explanation === 'Saved reason.'));
 });

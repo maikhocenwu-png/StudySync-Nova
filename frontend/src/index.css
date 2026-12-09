@@ -87,3 +87,11 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e2e8f0; }
 .choice.selected { border-color: var(--primary); background: var(--light); }
 .choice.correct { background: #e3f4ea; border-color: var(--green); }
 .choice.wrong { background: #f8e3df; border-color: var(--red); }
+
+.choice-tag { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.explain { margin-top: 10px; padding: 10px 12px; border-left: 4px solid var(--primary); background: var(--light); border-radius: 6px; }
+.review-item { padding: 10px 0; border-top: 1px solid #e2e8f0; }
+.review-item p { margin: 4px 0; }
+.links { margin: 6px 0 14px; padding-left: 20px; }
+.links li { margin: 4px 0; }
+.course-search { width: 100%; max-width: 420px; padding: 10px 12px; margin: 0 0 14px; border: 1px solid #718096; border-radius: 8px; font: inherit; }

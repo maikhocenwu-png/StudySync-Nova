@@ -1,6 +1,29 @@
 const { Op } = require('sequelize');
-const { Quiz, Topic, Course } = require('../models');
+const { Quiz, Topic, Course, Question } = require('../models');
 const { topicStatus } = require('../services/adaptiveService');
+const { studyResources } = require('../services/resourceService');
+
+// The questions this student most recently got wrong (or left unanswered) on one topic
+async function recentMistakes(userId, topicId) {
+  const rows = await Question.findAll({
+    include: [{
+      model: Quiz,
+      where: { user_id: userId, topic_id: topicId, completed_at: { [Op.ne]: null } },
+      attributes: []
+    }],
+    order: [['id', 'DESC']],   // newest first
+    limit: 40
+  });
+  return rows
+    .filter(q => q.user_answer_index !== q.correct_index)
+    .slice(0, 5)
+    .map(q => ({
+      question: q.prompt,
+      your_answer: q.user_answer_index === null || q.user_answer_index === undefined ? null : q.choices[q.user_answer_index],
+      correct_answer: q.choices[q.correct_index],
+      explanation: q.explanation || null
+    }));
+}
 
 // GET /api/progress
 async function getProgress(req, res) {
@@ -45,13 +68,22 @@ async function getProgress(req, res) {
       .sort((a, b) => a.average_score - b.average_score); // weakest first
 
     const weakest = topics.find(t => t.status !== 'strong');
-    const recommendation = weakest
-      ? {
-          topic_id: weakest.topic_id,
-          topic: weakest.topic,
-          reason: `Average score of ${weakest.average_score}% over ${weakest.attempts} attempt(s)`
-        }
-      : null;
+    let recommendation = null;
+    if (weakest) {
+      let missed = [];
+      try {
+        missed = await recentMistakes(req.user.id, weakest.topic_id);
+      } catch (err) {
+        console.error('Could not load missed questions:', err); // the recommendation still works without them
+      }
+      recommendation = {
+        topic_id: weakest.topic_id,
+        topic: weakest.topic,
+        reason: `Average score of ${weakest.average_score}% over ${weakest.attempts} attempt(s)`,
+        missed,
+        resources: studyResources(weakest.topic, weakest.course)
+      };
+    }
 
     res.json({
       topics,
@@ -66,4 +98,4 @@ async function getProgress(req, res) {
   }
 }
 
-module.exports = { getProgress };
+module.exports = { getProgress };

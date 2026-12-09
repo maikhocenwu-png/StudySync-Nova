@@ -1,20 +1,22 @@
 const { sequelize, Course, Topic } = require('./src/models');
+const catalog = require('./catalog');
 
-const seedData = [
-  { code: 'CISC 3130', name: 'Data Structures', topics: ['Linked Lists', 'Stacks and Queues', 'Trees', 'Hash Tables', 'Sorting Algorithms'] },
-  { code: 'CISC 3115', name: 'Intro to Modern Programming Techniques', topics: ['Object-Oriented Programming', 'Inheritance', 'Interfaces'] },
-  { code: 'CISC 3140', name: 'Large Scale Web Applications', topics: ['REST APIs', 'Databases', 'Authentication'] }
-];
-
+// Adds every course and topic from catalog.js that is not in the database yet.
+// Safe to run again: nothing is duplicated and existing quiz history is untouched.
 async function seed() {
   try {
-    for (const item of seedData) {
-      const [course] = await Course.findOrCreate({ where: { code: item.code }, defaults: { name: item.name } });
+    let newCourses = 0;
+    let newTopics = 0;
+    for (const item of catalog) {
+      const [course, created] = await Course.findOrCreate({ where: { code: item.code }, defaults: { name: item.name } });
+      if (created) newCourses++;
+      else if (course.name !== item.name) await course.update({ name: item.name }); // use the official title
       for (const title of item.topics) {
-        await Topic.findOrCreate({ where: { title, course_id: course.id } });
+        const [, topicCreated] = await Topic.findOrCreate({ where: { title, course_id: course.id } });
+        if (topicCreated) newTopics++;
       }
     }
-    console.log('✅ Seed data inserted');
+    console.log(`✅ Seed done: ${newCourses} new course(s), ${newTopics} new topic(s), ${catalog.length} courses in the catalog`);
   } catch (err) {
     console.error('❌ Seed failed:', err.message);
   } finally {

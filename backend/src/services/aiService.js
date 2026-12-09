@@ -49,7 +49,8 @@ function isValidQuestionSet(data) {
         !q.choices.some(c => /all of the above|none of the above/i.test(c)) &&
         Number.isInteger(q.correctIndex) &&
         q.correctIndex >= 0 &&
-        q.correctIndex <= 3
+        q.correctIndex <= 3 &&
+        (q.explanation === undefined || typeof q.explanation === 'string')
     ) &&
     new Set(data.map(q => q.question.trim().toLowerCase())).size === data.length
   );
@@ -80,9 +81,10 @@ function questionSchema() {
       properties: {
         question: { type: Type.STRING },
         choices: { type: Type.ARRAY, items: { type: Type.STRING } },
-        correctIndex: { type: Type.INTEGER }
+        correctIndex: { type: Type.INTEGER },
+        explanation: { type: Type.STRING }
       },
-      required: ['question', 'choices', 'correctIndex']
+      required: ['question', 'choices', 'correctIndex', 'explanation']
     }
   };
 }
@@ -132,9 +134,10 @@ Requirements:
 - No trick questions. If you show code, ask what it outputs or what a specific change does. Only ask about a bug if there is exactly one real bug, and never make "no bug" the correct answer.
 - Do not write "why must" questions whose premise is not strictly true. If another choice could also be defended, rewrite the question.
 - The correct choice must not be longer than the other choices.
+- For every question also write a short "explanation" (1 or 2 sentences): why the correct choice is right, and the common mistake behind the most tempting wrong choice. Never refer to choices by letter or position (no "choice B", no "the first option"), because the choices get shuffled. Describe them by what they say.
 ${notesPart}${avoidPart}
 Return ONLY a JSON array, no markdown and no commentary, in exactly this shape:
-[{"question":"...","choices":["...","...","...","..."],"correctIndex":0}]
+[{"question":"...","choices":["...","...","...","..."],"correctIndex":0,"explanation":"..."}]
 correctIndex is the 0-based index of the correct choice.`;
 }
 

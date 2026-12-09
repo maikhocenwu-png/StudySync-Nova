@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [progress, setProgress] = useState(null);
   const [courses, setCourses] = useState([]);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -30,6 +31,9 @@ export default function Dashboard() {
   if (!progress) return <p>Loading…</p>;
 
   const { topics, recommendation, message } = progress;
+  const shownCourses = courses.filter((c) =>
+    `${c.code} ${c.name}`.toLowerCase().includes(filter.trim().toLowerCase())
+  );
 
   return (
     <>
@@ -40,6 +44,34 @@ export default function Dashboard() {
         {recommendation ? (
           <>
             <p><strong>{recommendation.topic}</strong> — {recommendation.reason}</p>
+
+            {recommendation.missed?.length > 0 && (
+              <>
+                <h3>Questions to review</h3>
+                {recommendation.missed.map((m, i) => (
+                  <div key={i} className="review-item">
+                    <p><strong>{m.question}</strong></p>
+                    <p className="muted">Your answer: {m.your_answer ?? 'No answer'}</p>
+                    <p>Correct answer: <strong>{m.correct_answer}</strong></p>
+                    {m.explanation && <p className="explain">{m.explanation}</p>}
+                  </div>
+                ))}
+              </>
+            )}
+
+            {recommendation.resources?.length > 0 && (
+              <>
+                <h3>Study material</h3>
+                <ul className="links">
+                  {recommendation.resources.map((l) => (
+                    <li key={l.url}>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
             <button className="btn" disabled={starting} onClick={() => startQuiz(recommendation.topic_id)}>
               {starting ? 'Generating quiz…' : 'Practice this topic'}
             </button>
@@ -75,8 +107,17 @@ export default function Dashboard() {
 
       <section>
         <h2>Courses</h2>
+        <input
+          type="search"
+          className="course-search"
+          placeholder="Search courses, like 3130 or Operating Systems"
+          aria-label="Search courses"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        {shownCourses.length === 0 && <p className="muted">No course matches “{filter}”.</p>}
         <div className="grid">
-          {courses.map((c) => (
+          {shownCourses.map((c) => (
             <Link key={c.id} to={`/courses/${c.id}`} className="card course-card">
               <span className="muted">{c.code}</span>
               <strong>{c.name}</strong>
@@ -86,4 +127,4 @@ export default function Dashboard() {
       </section>
     </>
   );
-}
+}

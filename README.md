@@ -108,7 +108,9 @@ Reading the results: `ok` is a pass, and `not ok` is a failure with the file and
 | `questionBank.test.js` | Saving, de-duplication, topic matching, top-up from other levels, corrupt or unwritable files |
 | `authController.test.js`, `authMiddleware.test.js` | Validation, duplicate emails, hashed passwords, token checks, expired and forged tokens |
 | `quizController.test.js` | Adaptive difficulty, the answer key is never sent to the browser, scoring, 403/404/409 cases |
-| `progressController.test.js` | Grouping by topic, averages, weakest-first order, recommendations |
+| `progressController.test.js` | Grouping by topic, averages, weakest-first order, recommendations, missed questions and study links |
+| `resourceService.test.js` | Study links: always-valid search links, URL encoding, hand-picked pages only for the right course |
+| `catalog.test.js` | The course catalog: unique codes, enough topics per course, original topics kept |
 
 
 

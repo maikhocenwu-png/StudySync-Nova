@@ -6,6 +6,9 @@ const { stubModule, fakeRes } = require('./helpers');
 let quizzes = [];
 let lastQuery = null;
 let dbDown = false;
+let questionRows = [];
+let mistakesDown = false;
+let lastMistakesQuery = null;
 stubModule('../src/models', {
   Quiz: {
     findAll: async (query) => {
@@ -15,11 +18,18 @@ stubModule('../src/models', {
     }
   },
   Topic: {},
-  Course: {}
+  Course: {},
+  Question: {
+    findAll: async (query) => {
+      if (mistakesDown) throw new Error('db down');
+      lastMistakesQuery = query;
+      return questionRows;
+    }
+  }
 });
 const { getProgress } = require('../src/controllers/progressController');
 
-test.beforeEach(() => { quizzes = []; lastQuery = null; dbDown = false; });
+test.beforeEach(() => { quizzes = []; lastQuery = null; dbDown = false; questionRows = []; mistakesDown = false; lastMistakesQuery = null; });
 
 // helper: one finished quiz
 const quiz = (topic_id, title, score, difficulty = 'beginner') => ({
@@ -92,4 +102,83 @@ test('a database failure returns 500 instead of crashing', async (t) => {
   dbDown = true;
   const res = await run();
   assert.equal(res.statusCode, 500);
+});
+
+// =================== the recommendation: what you missed and what to read ===================
+// helper: a saved question. `answered` is the choice index the student picked (null = no answer)
+const row = (n, answered, correct = 0, explanation = `Explanation ${n}`) => ({
+  prompt: `Question ${n}?`,
+  choices: [`a${n}`, `b${n}`, `c${n}`, `d${n}`],
+  correct_index: correct,
+  user_answer_index: answered,
+  explanation
+});
+const weakTopic = () => { quizzes = [quiz(2, 'Trees', 30)]; };
+
+test('recommendation lists the questions that were answered wrong, with both answers and the explanation', async () => {
+  weakTopic();
+  questionRows = [row(1, 2)];
+  const { recommendation } = (await run()).body;
+  assert.deepEqual(recommendation.missed, [
+    { question: 'Question 1?', your_answer: 'c1', correct_answer: 'a1', explanation: 'Explanation 1' }
+  ]);
+});
+
+test('recommendation leaves out questions that were answered correctly', async () => {
+  weakTopic();
+  questionRows = [row(1, 0), row(2, 3), row(3, 0)];   // 1 and 3 are right, 2 is wrong
+  const { missed } = (await run()).body.recommendation;
+  assert.deepEqual(missed.map(m => m.question), ['Question 2?']);
+});
+
+test('recommendation shows an unanswered question with your_answer null', async () => {
+  weakTopic();
+  questionRows = [row(1, null)];
+  const { missed } = (await run()).body.recommendation;
+  assert.equal(missed[0].your_answer, null);
+});
+
+test('recommendation shows at most 5 missed questions, newest first', async () => {
+  weakTopic();
+  questionRows = [1, 2, 3, 4, 5, 6, 7].map(n => row(n, 1));
+  const { missed } = (await run()).body.recommendation;
+  assert.deepEqual(missed.map(m => m.question), ['Question 1?', 'Question 2?', 'Question 3?', 'Question 4?', 'Question 5?']);
+});
+
+test('an old question without an explanation gives explanation null', async () => {
+  weakTopic();
+  questionRows = [row(1, 1, 0, undefined)];
+  questionRows[0].explanation = null;
+  assert.equal((await run()).body.recommendation.missed[0].explanation, null);
+});
+
+test('missed questions are only looked up for this user and the recommended topic', async () => {
+  weakTopic();
+  await run(7);
+  const where = lastMistakesQuery.include[0].where;
+  assert.equal(where.user_id, 7);
+  assert.equal(where.topic_id, 2);
+});
+
+test('recommendation includes study links built from the topic', async () => {
+  weakTopic();
+  const { resources } = (await run()).body.recommendation;
+  assert.ok(resources.some(r => r.url.includes('visualgo.net/en/bst')), 'a hand-picked page for trees');
+  assert.ok(resources.some(r => r.url.includes('youtube.com') && r.url.includes('Trees')));
+});
+
+test('if the missed-questions lookup fails, the recommendation still works with an empty list', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  weakTopic();
+  mistakesDown = true;
+  const res = await run();
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.recommendation.topic, 'Trees');
+  assert.deepEqual(res.body.recommendation.missed, []);
+});
+
+test('no recommendation means no missed-questions lookup at all', async () => {
+  quizzes = [quiz(1, 'Stacks', 95)];
+  await run();
+  assert.equal(lastMistakesQuery, null);
 });

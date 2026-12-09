@@ -1,6 +1,7 @@
 const { Op } = require('sequelize');
 const { nextDifficulty } = require('../services/adaptiveService');
 const { User, Topic, Quiz, Question, StudyMaterial, Course } = require('../models');
+const { studyResources } = require('../services/resourceService');
 const { generateQuestions } = require('../services/aiService');
 
 // POST /api/quizzes   body: { topic_id, difficulty? }
@@ -62,7 +63,8 @@ async function createQuiz(req, res) {
         quiz_id: quiz.id,
         prompt: q.question,
         choices: q.choices,
-        correct_index: q.correctIndex
+        correct_index: q.correctIndex,
+        explanation: q.explanation || null
       }))
     );
 
@@ -81,7 +83,7 @@ async function createQuiz(req, res) {
 // POST /api/quizzes/:id/submit   body: { answers: [{ question_id, answer_index }] }
 async function submitQuiz(req, res) {
   try {
-    const quiz = await Quiz.findByPk(req.params.id, { include: [Question] });
+    const quiz = await Quiz.findByPk(req.params.id, { include: [Question, { model: Topic, include: [Course] }] });
     if (!quiz) return res.status(404).json({ error: 'Quiz not found' });
     if (quiz.user_id !== req.user.id) return res.status(403).json({ error: 'Not your quiz' });
     if (quiz.completed_at) return res.status(409).json({ error: 'Quiz already submitted' });
@@ -104,7 +106,8 @@ async function submitQuiz(req, res) {
         choices: q.choices,
         your_answer: given,
         correct_answer: q.correct_index,
-        correct: isCorrect
+        correct: isCorrect,
+        explanation: q.explanation || null
       });
     }
 
@@ -112,7 +115,10 @@ async function submitQuiz(req, res) {
     const score = total > 0 ? Math.round((correct / total) * 100) : 0;
     await quiz.update({ score, completed_at: new Date() });
 
-    res.json({ quiz_id: quiz.id, score, correct, total, review });
+    res.json({
+      quiz_id: quiz.id, score, correct, total, review,
+      resources: quiz.Topic ? studyResources(quiz.Topic.title, quiz.Topic.Course ? quiz.Topic.Course.code : '') : []
+    });
   } catch (err) {
     console.error('Submit quiz error:', err);
     res.status(500).json({ error: 'Could not submit quiz' });

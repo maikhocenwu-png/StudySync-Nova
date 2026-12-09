@@ -102,3 +102,14 @@ test('exclude: matching ignores capital letters and extra spaces', () => {
   addToBank('Linked Lists', 'beginner', all);
   assert.equal(pickFromBank('Linked Lists', 'beginner', 5, ['  ' + all[0].question.toUpperCase() + ' ']).length, 5);
 });
+
+test('explanations are saved and picked back; older questions without one still work', () => {
+  addToBank('Linked Lists', 'beginner', [
+    { ...makeQuestions(1, 'New')[0], explanation: 'Because.' },
+    ...makeQuestions(4, 'Old')
+  ]);
+  const picked = pickFromBank('Linked Lists', 'beginner', 5);
+  assert.equal(picked.length, 5);
+  assert.equal(picked.filter(q => q.explanation === 'Because.').length, 1);
+  assert.equal(picked.filter(q => !('explanation' in q)).length, 4);
+});

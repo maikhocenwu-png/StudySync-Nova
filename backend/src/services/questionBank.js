@@ -31,7 +31,12 @@ function addToBank(topicTitle, difficulty, questions) {
     for (const q of questions) {
       const id = q.question.trim().toLowerCase();
       if (!seen.has(id)) {
-        existing.push({ question: q.question, choices: q.choices, correctIndex: q.correctIndex });
+        existing.push({
+          question: q.question,
+          choices: q.choices,
+          correctIndex: q.correctIndex,
+          ...(q.explanation ? { explanation: q.explanation } : {}) // older saved questions have none
+        });
         seen.add(id);
       }
     }

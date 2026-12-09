@@ -134,3 +134,15 @@ test('keepValidQuestions: drops questions listed in exclude', () => {
 test('keepValidQuestions: anything that is not an array gives an empty list', () => {
   for (const bad of [null, undefined, 'text', 42, {}]) assert.deepEqual(keepValidQuestions(bad), []);
 });
+
+// ---------- explanation field ----------
+test('validator: an explanation is optional but must be text when present', () => {
+  assert.equal(isValidQuestionSet([{ ...sample, explanation: 'It is the right one because...' }]), true);
+  assert.equal(isValidQuestionSet([sample]), true);
+  assert.equal(isValidQuestionSet([{ ...sample, explanation: 42 }]), false);
+  assert.equal(isValidQuestionSet([{ ...sample, explanation: ['a'] }]), false);
+});
+
+test('shuffleChoices keeps the explanation', () => {
+  assert.equal(shuffleChoices({ ...sample, explanation: 'Because.' }).explanation, 'Because.');
+});

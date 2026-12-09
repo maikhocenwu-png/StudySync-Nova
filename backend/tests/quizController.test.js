@@ -21,7 +21,8 @@ function reset() {
 const generated = [2, 0, 1, 3, 2].map((correctIndex, i) => ({
   question: `Generated question ${i + 1} text`,
   choices: ['A', 'B', 'C', 'D'],
-  correctIndex
+  correctIndex,
+  explanation: `Because of reason ${i + 1}.`
 }));
 
 stubModule('../src/models', {
@@ -144,6 +145,22 @@ test('createQuiz: logs which source served the quiz (gemini, bank or mock)', asy
   assert.ok(lines.some(l => l.includes('source=gemini') && l.includes('topic=1') && l.includes('questions=5')));
 });
 
+test('createQuiz: explanations are saved with the questions but not sent before the quiz is done', async () => {
+  const res = await create({ topic_id: 1 });
+  assert.deepEqual(state.savedQuestions.map(q => q.explanation), [1, 2, 3, 4, 5].map(n => `Because of reason ${n}.`));
+  assert.ok(!JSON.stringify(res.body).includes('Because of reason'));
+});
+
+test('createQuiz: a question without an explanation is saved with null', async () => {
+  generated.forEach(q => delete q.explanation);
+  try {
+    await create({ topic_id: 1 });
+    assert.ok(state.savedQuestions.every(q => q.explanation === null));
+  } finally {
+    generated.forEach((q, i) => { q.explanation = `Because of reason ${i + 1}.`; });
+  }
+});
+
 test('createQuiz: a database failure returns 500 instead of crashing', async (t) => {
   t.mock.method(console, 'error', () => {});
   state.dbDown = true;
@@ -156,12 +173,13 @@ test('createQuiz: a database failure returns 500 instead of crashing', async (t)
 function makeQuiz(overrides = {}) {
   const questionUpdates = [];
   const rows = [
-    { id: 1, prompt: 'Q1', choices: ['a', 'b', 'c', 'd'], correct_index: 2 },
+    { id: 1, prompt: 'Q1', choices: ['a', 'b', 'c', 'd'], correct_index: 2, explanation: 'Q1 is c because...' },
     { id: 2, prompt: 'Q2', choices: ['a', 'b', 'c', 'd'], correct_index: 0 },
     { id: 3, prompt: 'Q3', choices: ['a', 'b', 'c', 'd'], correct_index: 1 }
   ];
   const quiz = {
     id: 5, user_id: 7, completed_at: null, finished: null,
+    Topic: { title: 'Linked Lists', Course: { code: 'CISC 3130' } },
     Questions: rows.map(r => ({ ...r, update: async (v) => { questionUpdates.push({ id: r.id, ...v }); } })),
     update: async (v) => { quiz.finished = v; if (v.completed_at) quiz.completed_at = v.completed_at; },
     ...overrides
@@ -218,6 +236,33 @@ test('submitQuiz: the review shows which answers were right, wrong or skipped', 
     review.map(r => [r.question_id, r.your_answer, r.correct_answer, r.correct]),
     [[1, 2, 2, true], [2, 3, 0, false], [3, null, 1, false]]
   );
+});
+
+test('submitQuiz: the review includes the explanation (null when a question has none)', async () => {
+  state.quizForSubmit = makeQuiz().quiz;
+  const { review } = (await submit([{ question_id: 1, answer_index: 0 }])).body;
+  assert.equal(review[0].explanation, 'Q1 is c because...');
+  assert.equal(review[1].explanation, null);
+});
+
+test('submitQuiz: returns study links for the quiz topic', async () => {
+  state.quizForSubmit = makeQuiz().quiz;
+  const { resources } = (await submit([])).body;
+  assert.ok(resources.length >= 3);
+  assert.ok(resources.some(r => r.url.includes('visualgo.net/en/list')));
+});
+
+test('submitQuiz: a topic without a course still gets the search links', async () => {
+  state.quizForSubmit = makeQuiz({ Topic: { title: 'Linked Lists', Course: null } }).quiz;
+  const { resources } = (await submit([])).body;
+  assert.equal(resources.length, 3);   // no hand-picked page without the matching course
+});
+
+test('submitQuiz: still works if the topic did not load (no links)', async () => {
+  state.quizForSubmit = makeQuiz({ Topic: undefined }).quiz;
+  const res = await submit([]);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.resources, []);
 });
 
 test('submitQuiz: all correct = 100, none correct = 0', async () => {
