@@ -10,6 +10,10 @@ async function register(req, res) {
   try {
     const { name, email, password } = req.body;
     if (!name || !email || !password) return res.status(400).json({ error: 'All fields required' });
+    // The sign-up form sends confirm_password too; if it is sent, it must match
+    if (req.body.confirm_password !== undefined && req.body.confirm_password !== password) {
+      return res.status(400).json({ error: 'Passwords do not match' });
+    }
     if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
 
     const existing = await User.findOne({ where: { email } });

@@ -120,3 +120,16 @@ test('me: returns the logged-in user and never asks for the password hash', asyn
   assert.equal(res.body.email, 'a@b.com');
   assert.ok(!lastFindByPk.options.attributes.includes('password_hash'));
 });
+
+// ---------- register: confirm password ----------
+test('register: mismatched confirm_password returns 400 and creates nothing', async () => {
+  const res = await call(register, { name: 'A', email: 'm@b.com', password: 'longenough1', confirm_password: 'different123' });
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, 'Passwords do not match');
+  assert.equal(users.length, 0);
+});
+
+test('register: matching confirm_password succeeds', async () => {
+  const res = await call(register, { name: 'A', email: 'm2@b.com', password: 'longenough1', confirm_password: 'longenough1' });
+  assert.equal(res.statusCode, 201);
+});

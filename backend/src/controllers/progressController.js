@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Quiz, Topic, Course, Question } = require('../models');
+const { sequelize, Quiz, Topic, Course, Question } = require('../models');
 const { topicStatus } = require('../services/adaptiveService');
 const { studyResources } = require('../services/resourceService');
 
@@ -98,4 +98,29 @@ async function getProgress(req, res) {
   }
 }
 
-module.exports = { getProgress };
+// DELETE /api/progress/topics/:topicId
+// Permanently removes this student's quizzes (and their questions and answers) for one topic.
+// Other students' quizzes and the saved question bank are not touched.
+async function deleteTopicProgress(req, res) {
+  try {
+    const topicId = Number(req.params.topicId);
+    if (!Number.isInteger(topicId) || topicId <= 0) return res.status(400).json({ error: 'Invalid topic id' });
+
+    const deleted = await sequelize.transaction(async (t) => {
+      const quizzes = await Quiz.findAll({ where: { user_id: req.user.id, topic_id: topicId }, attributes: ['id'], transaction: t });
+      const ids = quizzes.map(q => q.id);
+      if (ids.length === 0) return 0;
+      await Question.destroy({ where: { quiz_id: ids }, transaction: t });
+      await Quiz.destroy({ where: { id: ids }, transaction: t });
+      return ids.length;
+    });
+
+    if (deleted === 0) return res.status(404).json({ error: 'No results found for this topic' });
+    res.json({ deleted_quizzes: deleted, topic_id: topicId });
+  } catch (err) {
+    console.error('Delete progress error:', err);
+    res.status(500).json({ error: 'Could not delete these results' });
+  }
+}
+
+module.exports = { getProgress, deleteTopicProgress };

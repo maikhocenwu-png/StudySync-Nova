@@ -2,6 +2,15 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { useStartQuiz } from '../useStartQuiz';
+import { usePageTitle } from '../usePageTitle';
+import AiNotice from '../components/AiNotice';
+
+const SOURCE_LABEL = {
+  gemini: 'Written by AI (Gemini)',
+  mixed: 'Written by AI (Gemini), plus saved AI questions',
+  bank: 'Saved AI questions from earlier quizzes',
+  mock: 'Sample questions, because the AI could not be reached. Try again later for AI-written ones'
+};
 
 // Wrapper: a new location.key remounts the session, so a fresh quiz starts with clean state
 export default function Quiz() {
@@ -13,7 +22,7 @@ export default function Quiz() {
 function StudyLinks({ resources }) {
   if (!resources || resources.length === 0) return null;
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Study this topic</h2>
       <ul className="links">
         {resources.map((l) => (
@@ -30,6 +39,7 @@ function QuizSession({ quizData }) {
   const { request } = useAuth();
   const { startQuiz, starting, error: startError } = useStartQuiz();
   const { quiz, questions, source } = quizData;
+  usePageTitle(`Quiz: ${quiz.topic}`);
 
   const [answers, setAnswers] = useState({});   // { questionId: chosenIndex }
   const [result, setResult] = useState(null);
@@ -57,12 +67,12 @@ function QuizSession({ quizData }) {
   if (result) {
     return (
       <>
-        <h1>{quiz.topic}: {result.score}%</h1>
+        <h1 className="page-title"><span>{quiz.topic}: {result.score}%</span></h1>
         <p className="muted">{result.correct} of {result.total} correct</p>
 
         <div className="stack">
           {result.review.map((r, n) => (
-            <div key={r.question_id} className="card">
+            <div key={r.question_id} className="panel question">
               <p><strong>{n + 1}. {r.prompt}</strong></p>
               {r.choices.map((c, i) => {
                 // A text label as well as a color, so the result does not depend on color alone
@@ -94,12 +104,12 @@ function QuizSession({ quizData }) {
 
         <StudyLinks resources={result.resources} />
 
-        {startError && <p className="error">{startError}</p>}
+        {startError && <p className="error" role="alert">{startError}</p>}
         <div className="row-gap">
           <button className="btn" disabled={starting} onClick={() => startQuiz(quiz.topic_id)}>
             {starting ? 'Generating…' : 'Try another quiz on this topic'}
           </button>
-          <Link to="/" className="btn btn-outline">Back to dashboard</Link>
+          <Link to="/" className="btn btn-quiet">Back to Home</Link>
         </div>
       </>
     );
@@ -107,16 +117,14 @@ function QuizSession({ quizData }) {
 
   return (
     <>
-      <h1>{quiz.topic}</h1>
-      <p className="muted">
-        Difficulty: {quiz.difficulty}
-        {source === 'mock' && <span className="badge badge-yellow">sample questions</span>}
-      </p>
+      <h1 className="page-title"><span>{quiz.topic}</span></h1>
+      <p className="muted">Difficulty: {quiz.difficulty}</p>
+      <AiNotice>{SOURCE_LABEL[source] || SOURCE_LABEL.gemini}. AI can make mistakes, so check anything surprising against your class notes.</AiNotice>
 
       <div className="stack">
         {questions.map((q, n) => (
-          <div key={q.id} className="card">
-            <p><strong>{n + 1}. {q.prompt}</strong></p>
+          <fieldset key={q.id} className="panel question">
+            <legend>{n + 1}. {q.prompt}</legend>
             {q.choices.map((c, i) => (
               <label key={i} className={`choice selectable ${answers[q.id] === i ? 'selected' : ''}`}>
                 <input
@@ -128,14 +136,14 @@ function QuizSession({ quizData }) {
                 {c}
               </label>
             ))}
-          </div>
+          </fieldset>
         ))}
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       <button className="btn" disabled={!allAnswered || submitting} onClick={handleSubmit}>
         {submitting ? 'Scoring…' : allAnswered ? 'Submit answers' : `Answer all questions (${Object.keys(answers).length}/${questions.length})`}
       </button>
     </>
   );
-}
+}

@@ -27,8 +27,11 @@ export function AuthProvider({ children }) {
     saveSession(await api('/api/auth/login', { method: 'POST', body: { email, password } }));
   }, [saveSession]);
 
-  const register = useCallback(async (name, email, password) => {
-    saveSession(await api('/api/auth/register', { method: 'POST', body: { name, email, password } }));
+  const register = useCallback(async (name, email, password, confirmPassword) => {
+    saveSession(await api('/api/auth/register', {
+      method: 'POST',
+      body: { name, email, password, confirm_password: confirmPassword }
+    }));
   }, [saveSession]);
 
   // Authenticated request: attaches the token, and logs out if the server rejects it
@@ -51,4 +54,4 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   return useContext(AuthContext);
-}
+}
