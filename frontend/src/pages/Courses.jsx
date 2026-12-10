@@ -78,7 +78,7 @@ export default function Courses() {
         <div className="filters">
           <label htmlFor="course-search" className="sr-only">Search courses</label>
           <input id="course-search" type="search" className="search"
-                 placeholder="Search, like 3130 or Operating"
+                 placeholder="Search by code or title, like CISC 3130"
                  value={filter} onChange={change(setFilter)} />
           <label htmlFor="course-dept" className="sr-only">Department</label>
           <select id="course-dept" className="select" value={department} onChange={change(setDepartment)}>
@@ -99,7 +99,7 @@ export default function Courses() {
         <p className="muted">
           {onlyAdded && !filter && !department
             ? 'You have not added any courses yet. Clear “My courses only” to browse the catalog.'
-            : `No course matches${filter ? ` “${filter}”` : ' these filters'}. Try just the course number, or choose All departments.`}
+            : `No course matches${filter ? ` “${filter}”` : ' these filters'}. Try a course code like CISC 3130, or a word from the title, or choose All departments.`}
         </p>
       )}
 

@@ -163,7 +163,7 @@ a:hover { color: var(--blue-dark); }
 .select { flex: 0 1 260px; font: inherit; padding: .65rem .85rem; border: 2px solid var(--ink-soft); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 100%; }
 .check { display: inline-flex; align-items: center; gap: .45rem; cursor: pointer; }
 .check input { accent-color: var(--blue); width: 1.1rem; height: 1.1rem; }
-.course-dept { flex-basis: 100%; font-size: .85em; color: var(--ink-soft); margin-top: .1rem; }
+.course-dept { font-size: .85em; color: var(--ink-soft); }
 .more { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 2rem; }
 .more p { margin: 0; }
 .search { flex: 1 1 320px; max-width: 480px; font: inherit; padding: .65rem .85rem; border: 2px solid var(--ink-soft); border-radius: 8px; background: var(--surface); color: var(--ink); }
@@ -172,9 +172,10 @@ a:hover { color: var(--blue-dark); }
 .course-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1.1rem; border-bottom: 1px solid var(--line); }
 .course-row:last-child { border-bottom: 0; }
 .course-row.is-picked { background: var(--note-bg); box-shadow: inset 5px 0 0 var(--highlight); }
-.course-info { display: flex; gap: .9rem; align-items: baseline; flex-wrap: wrap; min-width: 0; }
-.course-code { font-family: var(--font-display); font-weight: 800; min-width: 6.5rem; }
-.course-name { min-width: 0; }
+.course-info { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 1rem; row-gap: .15rem; align-items: baseline; min-width: 0; }
+.course-code { font-family: var(--font-body); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.course-name { min-width: 0; overflow-wrap: anywhere; }
+.course-dept { grid-column: 2; }
 .course-actions { display: flex; align-items: center; gap: 1rem; flex: none; }
 
 /* ---------- forms ---------- */
@@ -253,7 +254,8 @@ tbody th { font-weight: 700; }
   .nav-links { order: 3; flex-basis: 100%; }
   .nav-user { margin-left: auto; }
   .course-row { flex-wrap: wrap; }
-  .course-code { min-width: 0; }
+  .course-info { grid-template-columns: 1fr; }
+  .course-dept { grid-column: 1; }
   .next { padding: 1rem 1.1rem; }
 }
 
