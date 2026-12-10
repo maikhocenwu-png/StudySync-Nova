@@ -111,7 +111,7 @@ export default function Courses() {
               <div className="course-info">
                 <span className="course-code">{c.code}</span>
                 <span className="course-name">{c.name}</span>
-                {c.department && <span className="course-dept">{c.department}{c.credits ? ` · ${c.credits} cr` : ''}</span>}
+                {c.department && <span className="course-dept">{c.department}</span>}
               </div>
               <div className="course-actions">
                 {isPicked && <Link to={`/courses/${c.id}`}>Open</Link>}

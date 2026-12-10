@@ -279,3 +279,9 @@ tbody th { font-weight: 700; }
 .answer { padding: .35rem .7rem; border: 2px solid var(--line); border-radius: 8px; margin: .3rem 0; }
 .answer.is-correct { border-color: var(--green); background: var(--green-bg); }
 .answer.is-wrong { border-color: var(--red); background: var(--red-bg); }
+
+/* ---------- removing a course from Home ---------- */
+.tile-item { display: flex; flex-direction: column; gap: .35rem; }
+.tile-item .tile { flex: 1; }
+.tile-remove { align-self: flex-end; }
+.link-plain { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

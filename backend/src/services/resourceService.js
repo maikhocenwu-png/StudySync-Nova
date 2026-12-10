@@ -11,16 +11,20 @@ const CURATED = [
 
 // Study links for a topic. The search links are built from the topic title, so they always work.
 // We never ask the AI for web addresses, because it can invent pages that do not exist.
-function studyResources(topicTitle, courseCode = '') {
+// The course name is added to the video and web searches (when it is short) so "Journal Entries"
+// finds accounting videos. Wikipedia gets the topic alone.
+function studyResources(topicTitle, courseCode = '', courseName = '') {
   const topic = String(topicTitle || '').trim();
   if (!topic) return [];
+  const course = String(courseName || '').trim();
+  const context = course && course.length <= 40 ? ` ${course}` : '';
   const curated = CURATED
     .filter(c => c.course === courseCode && c.match.test(topic))
     .map(({ label, url }) => ({ label, url }));
   return [
     ...curated,
-    { label: 'Search YouTube for videos', url: `https://www.youtube.com/results?search_query=${enc(topic + ' computer science explained')}` },
-    { label: 'Search Google for tutorials', url: `https://www.google.com/search?q=${enc(topic + ' computer science tutorial')}` },
+    { label: 'Search YouTube for videos', url: `https://www.youtube.com/results?search_query=${enc(topic + context + ' explained')}` },
+    { label: 'Search Google for study guides', url: `https://www.google.com/search?q=${enc(topic + context + ' study guide')}` },
     { label: 'Look it up on Wikipedia', url: `https://en.wikipedia.org/w/index.php?search=${enc(topic)}` }
   ];
 }

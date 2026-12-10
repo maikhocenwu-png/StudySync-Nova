@@ -42,6 +42,7 @@ async function getProgress(req, res) {
           topic_id: q.topic_id,
           topic: q.Topic.title,
           course: q.Topic.Course.code,
+          course_name: q.Topic.Course.name,
           scores: [],
           current_difficulty: q.difficulty
         });
@@ -58,6 +59,7 @@ async function getProgress(req, res) {
           topic_id: t.topic_id,
           topic: t.topic,
           course: t.course,
+          course_name: t.course_name,
           attempts: t.scores.length,
           average_score: Math.round(avg),
           latest_score: t.scores[t.scores.length - 1],
@@ -81,7 +83,7 @@ async function getProgress(req, res) {
         topic: weakest.topic,
         reason: `Average score of ${weakest.average_score}% over ${weakest.attempts} attempt(s)`,
         missed,
-        resources: studyResources(weakest.topic, weakest.course)
+        resources: studyResources(weakest.topic, weakest.course, weakest.course_name)
       };
     }
 
@@ -196,7 +198,7 @@ async function getTopicHistory(req, res) {
       summary: { attempts: attempts.length, average_score: average, best_score: Math.max(...scores), latest_score: scores[0], status },
       suggestion: suggestionFor(status, average),
       mistakes: mistakes.slice(0, 15),
-      resources: studyResources(topic.title, topic.Course ? topic.Course.code : ''),
+      resources: studyResources(topic.title, topic.Course ? topic.Course.code : '', topic.Course ? topic.Course.name : ''),
       attempts
     });
   } catch (err) {

@@ -117,7 +117,7 @@ async function submitQuiz(req, res) {
 
     res.json({
       quiz_id: quiz.id, score, correct, total, review,
-      resources: quiz.Topic ? studyResources(quiz.Topic.title, quiz.Topic.Course ? quiz.Topic.Course.code : '') : []
+      resources: quiz.Topic ? studyResources(quiz.Topic.title, quiz.Topic.Course ? quiz.Topic.Course.code : '', quiz.Topic.Course ? quiz.Topic.Course.name : '') : []
     });
   } catch (err) {
     console.error('Submit quiz error:', err);

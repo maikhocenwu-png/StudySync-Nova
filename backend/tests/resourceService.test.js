@@ -44,3 +44,21 @@ test('inside Data Structures, "tree" must be a whole word or "binary search tree
   assert.equal(studyResources('Street Smarts', 'CISC 3130').length, 3);
   assert.equal(studyResources('Syntax Trees', 'CISC 3130').length, 3);
 });
+
+test('searches no longer say "computer science", so they suit every department', () => {
+  const links = studyResources('Journal Entries', 'ACCT 2001', 'Principles of Accounting I');
+  for (const l of links) assert.doesNotMatch(decodeURIComponent(l.url), /computer science/i);
+});
+
+test('the course name is added to the video and web searches, but not to Wikipedia', () => {
+  const [video, web, wiki] = studyResources('Journal Entries', 'ACCT 2001', 'Accounting I');
+  assert.equal(new URL(video.url).searchParams.get('search_query'), 'Journal Entries Accounting I explained');
+  assert.equal(new URL(web.url).searchParams.get('q'), 'Journal Entries Accounting I study guide');
+  assert.equal(new URL(wiki.url).searchParams.get('search'), 'Journal Entries');
+});
+
+test('a very long course name is left out of the search', () => {
+  const long = 'Principles of Accounting 2 -- Financial and Managerial Accounting';
+  const [video] = studyResources('Journal Entries', 'ACCT 3001', long);
+  assert.equal(new URL(video.url).searchParams.get('search_query'), 'Journal Entries explained');
+});
