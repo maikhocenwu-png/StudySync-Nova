@@ -5,6 +5,7 @@ import AuthPage from './pages/AuthPage';
 import Home from './pages/Home';
 import Courses from './pages/Courses';
 import Progress from './pages/Progress';
+import TopicHistory from './pages/TopicHistory';
 import CourseTopics from './pages/CourseTopics';
 import Quiz from './pages/Quiz';
 import Settings from './pages/Settings';
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
           <Route path="/courses/:id" element={<ProtectedRoute><CourseTopics /></ProtectedRoute>} />
           <Route path="/progress" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
+          <Route path="/progress/topics/:topicId" element={<ProtectedRoute><TopicHistory /></ProtectedRoute>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/quiz" element={<ProtectedRoute><Quiz /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />

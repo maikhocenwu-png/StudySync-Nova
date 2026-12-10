@@ -127,6 +127,7 @@ export default function Progress() {
 
       <section aria-labelledby="topics-heading">
         <h2 id="topics-heading">All topics you have practiced</h2>
+        <p className="muted">Select a topic to see your past quizzes, the questions you missed, and what to study next.</p>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Your results by topic">
           <table>
             <thead>
@@ -135,7 +136,7 @@ export default function Progress() {
             <tbody>
               {topics.map((t) => (
                 <tr key={t.topic_id}>
-                  <th scope="row">{t.topic}</th>
+                  <th scope="row"><Link to={`/progress/topics/${t.topic_id}`} aria-label={`${t.topic}: see past quizzes and mistakes`}>{t.topic}</Link></th>
                   <td>{t.course}</td>
                   <td>{t.attempts}</td>
                   <td>{t.average_score}%</td>

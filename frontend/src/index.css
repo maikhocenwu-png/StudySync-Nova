@@ -263,3 +263,17 @@ tbody th { font-weight: 700; }
 
 /* keep reading-heavy blocks a comfortable width on wide screens */
 .question, .setting, .explain { max-width: 64rem; }
+
+/* ---------- past quizzes ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; margin: 1.25rem 0; padding: 0; }
+.stats > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem 1rem; }
+.stats dt { color: var(--ink-soft); font-size: .9rem; }
+.stats dd { margin: .15rem 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+.attempt { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin: .75rem 0; }
+.attempt > summary { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: baseline; cursor: pointer; padding: .85rem 1.1rem; font-weight: 700; }
+.attempt[open] > summary { border-bottom: 1px solid var(--line); }
+.attempt-questions { margin: 0; padding: 0 1.1rem .5rem 2.4rem; }
+.answers { list-style: none; margin: .4rem 0; padding: 0; }
+.answer { padding: .35rem .7rem; border: 2px solid var(--line); border-radius: 8px; margin: .3rem 0; }
+.answer.is-correct { border-color: var(--green); background: var(--green-bg); }
+.answer.is-wrong { border-color: var(--red); background: var(--red-bg); }

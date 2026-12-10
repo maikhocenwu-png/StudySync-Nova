@@ -38,7 +38,7 @@ export default function AuthPage({ mode }) {
   return (
     <div className="auth-wrap">
       <section className="auth-intro">
-        <h1 className="page-title"><span>Practice the way exams ask.</span></h1>
+        <h1 className="page-title"><span>Synchronizing with your study progress.</span></h1>
         <p className="lead">
           Pick your Brooklyn College courses, take short quizzes on each topic, and see what to review
           after every attempt.
