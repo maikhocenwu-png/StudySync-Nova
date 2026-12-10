@@ -21,30 +21,62 @@ function saveBank(bank) {
   fs.writeFileSync(bankFile(), JSON.stringify(bank, null, 2));
 }
 
+// The file is a fast copy. The real, permanent copy lives in the database (see bankStore.js),
+// because the free hosting wipes its disk on every restart. When a store is set, every NEW
+// question is also handed to it.
+let persist = null;
+function setPersistence(fn) { persist = fn; }
+
+// Write questions into the file, skipping any whose text is already there. Returns the new ones.
+function saveQuestions(topicTitle, difficulty, questions) {
+  const bank = loadBank();
+  const key = keyFor(topicTitle, difficulty);
+  const existing = bank[key] || [];
+  const seen = new Set(existing.map(q => q.question.trim().toLowerCase()));
+  const fresh = [];
+  for (const q of questions) {
+    const id = q.question.trim().toLowerCase();
+    if (!seen.has(id)) {
+      const item = {
+        question: q.question,
+        choices: q.choices,
+        correctIndex: q.correctIndex,
+        ...(q.explanation ? { explanation: q.explanation } : {}) // older saved questions have none
+      };
+      existing.push(item);
+      fresh.push(item);
+      seen.add(id);
+    }
+  }
+  bank[key] = existing;
+  saveBank(bank);
+  return fresh;
+}
+
 // Save new questions, skipping any whose text is already in the bank
 function addToBank(topicTitle, difficulty, questions) {
   try {
-    const bank = loadBank();
-    const key = keyFor(topicTitle, difficulty);
-    const existing = bank[key] || [];
-    const seen = new Set(existing.map(q => q.question.trim().toLowerCase()));
-    for (const q of questions) {
-      const id = q.question.trim().toLowerCase();
-      if (!seen.has(id)) {
-        existing.push({
-          question: q.question,
-          choices: q.choices,
-          correctIndex: q.correctIndex,
-          ...(q.explanation ? { explanation: q.explanation } : {}) // older saved questions have none
-        });
-        seen.add(id);
-      }
+    const fresh = saveQuestions(topicTitle, difficulty, questions);
+    if (persist && fresh.length) {
+      Promise.resolve(persist(topicTitle, difficulty, fresh)).catch(err =>
+        console.error('Could not save to the database question bank:', err.message));
     }
-    bank[key] = existing;
-    saveBank(bank);
   } catch (err) {
     console.error('Could not save to question bank:', err.message); // never break a quiz over caching
   }
+}
+
+// Copy questions that came FROM the database into the file (no write back to the database)
+function loadIntoBank(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    const k = `${r.topic}|${r.difficulty}`;
+    if (!groups.has(k)) groups.set(k, { topic: r.topic, difficulty: r.difficulty, list: [] });
+    groups.get(k).list.push({ question: r.question, choices: r.choices, correctIndex: r.correctIndex, explanation: r.explanation });
+  }
+  let added = 0;
+  for (const g of groups.values()) added += saveQuestions(g.topic, g.difficulty, g.list).length;
+  return added;
 }
 
 function shuffled(list) {
@@ -71,4 +103,15 @@ function pickFromBank(topicTitle, difficulty, count, exclude = []) {
   return pool.length >= count ? pool.slice(0, count) : null;
 }
 
-module.exports = { addToBank, pickFromBank };
+// Used BEFORE calling Gemini. Only when this topic and level already have at least `minPool`
+// questions this student has not seen, pick `count` of them (same level only, so the difficulty
+// stays right). Otherwise return null, and the caller asks Gemini, which also grows the bank.
+function pickWhenStocked(topicTitle, difficulty, count, exclude = [], minPool = 10) {
+  const skip = new Set(exclude.map(t => String(t).trim().toLowerCase()));
+  const pool = (loadBank()[keyFor(topicTitle, difficulty)] || [])
+    .filter(item => !skip.has(item.question.trim().toLowerCase()));
+  if (pool.length < Math.max(minPool, count)) return null;
+  return shuffled(pool).slice(0, count);
+}
+
+module.exports = { addToBank, pickFromBank, pickWhenStocked, setPersistence, loadIntoBank };

@@ -267,3 +267,52 @@ test('explanations are saved in the question bank and come back when the bank is
   assert.equal(result.source, 'bank');
   assert.ok(result.questions.every(q => q.explanation === 'Saved reason.'));
 });
+
+// =================== serving from the bank first (saves AI usage) ===================
+test('a stocked topic is served from the bank and Gemini is not called', async () => {
+  addToBank('Linked Lists', 'beginner', [...goodSet('Saved'), ...goodSet('More')]);   // 10 saved
+  const result = await ask();
+  assert.equal(result.source, 'bank');
+  assert.equal(result.questions.length, 5);
+  assert.equal(calls.length, 0);
+});
+
+test('a topic with too few saved questions still asks Gemini, and the bank grows', async () => {
+  addToBank('Linked Lists', 'beginner', goodSet('Saved'));   // only 5 saved
+  behave = async () => JSON.stringify(goodSet('Fresh'));
+  const result = await ask();
+  assert.equal(result.source, 'gemini');
+  assert.equal(calls.length, 1);
+  const stored = JSON.parse(fs.readFileSync(bankFile, 'utf8'));
+  assert.equal(stored['linked lists|beginner'].length, 10);
+});
+
+test('questions the student saw recently are not served from the bank', async () => {
+  const saved = goodSet('Saved');
+  addToBank('Linked Lists', 'beginner', [...saved, ...goodSet('More')]);   // 10 saved, 5 already seen
+  behave = async () => JSON.stringify(goodSet('Fresh'));
+  const result = await ask({ avoid: saved.map(q => q.question) });
+  assert.equal(result.source, 'gemini');
+});
+
+test('quizzes built from the student\'s own notes always use Gemini', async () => {
+  addToBank('Linked Lists', 'beginner', [...goodSet('Saved'), ...goodSet('More')]);
+  behave = async () => JSON.stringify(goodSet('FromNotes'));
+  const result = await ask({ notesText: 'My notes about linked lists.' });
+  assert.equal(result.source, 'gemini');
+  assert.equal(calls.length, 1);
+});
+
+test('BANK_SERVE_AT=0 turns serving from the bank off', async () => {
+  addToBank('Linked Lists', 'beginner', [...goodSet('Saved'), ...goodSet('More')]);
+  behave = async () => JSON.stringify(goodSet('Fresh'));
+  process.env.BANK_SERVE_AT = '0';
+  try { assert.equal((await ask()).source, 'gemini'); }
+  finally { delete process.env.BANK_SERVE_AT; }
+});
+
+test('a stocked topic is served from the bank even when there is no Gemini key', async () => {
+  addToBank('Linked Lists', 'beginner', [...goodSet('Saved'), ...goodSet('More')]);
+  delete process.env.GEMINI_API_KEY;
+  assert.equal((await ask()).source, 'bank');
+});

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import ChatBox from './components/ChatBox';
 import ProtectedRoute from './components/ProtectedRoute';
 import AuthPage from './pages/AuthPage';
 import Home from './pages/Home';
@@ -32,6 +33,7 @@ export default function App() {
       <footer className="footer">
         <p>Questions on StudySync Nova are written by AI (Google Gemini) and can contain mistakes. Check them against your class notes.</p>
       </footer>
+      <ChatBox />
     </>
   );
 }

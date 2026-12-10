@@ -1,5 +1,5 @@
 const { GoogleGenAI, Type } = require('@google/genai');
-const { addToBank, pickFromBank } = require('./questionBank');
+const { addToBank, pickFromBank, pickWhenStocked } = require('./questionBank');
 
 // ---------- Mock generator (no network, always works) ----------
 function mockGenerateQuestions(topicTitle, count = 5) {
@@ -162,6 +162,15 @@ async function generateQuestions({
   count = 5,
   avoid = []
 }) {
+  // Save AI usage: once a topic and level have enough saved questions this student has not seen,
+  // serve them from the bank and skip Gemini. Quizzes built from the student's own notes always use Gemini.
+  // BANK_SERVE_AT sets how many unseen saved questions are needed (default 10, 0 turns this off).
+  const serveAt = Number(process.env.BANK_SERVE_AT ?? 10);
+  if (serveAt > 0 && !notesText) {
+    const stocked = pickWhenStocked(topicTitle, difficulty, count, avoid, serveAt);
+    if (stocked) return { questions: stocked.map(shuffleChoices), source: 'bank' };
+  }
+
   if (!process.env.GEMINI_API_KEY) {
     return { questions: mockGenerateQuestions(topicTitle, count), source: 'mock' };
   }

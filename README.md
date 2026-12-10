@@ -105,7 +105,9 @@ Reading the results: `ok` is a pass, and `not ok` is a failure with the file and
 | `adaptiveService.test.js`, `topicStatus.test.js` | Difficulty steps and score boundaries (39/40, 79/80, 59/60), status labels, invalid input |
 | `aiService.test.js` | Validator rules, JSON parsing, shuffle keeps the answer key, mock questions, prompt contents |
 | `aiService.fallback.test.js` | Retries on a 503, the backup model, a hung call timing out, saved questions, mock fallback |
-| `questionBank.test.js` | Saving, de-duplication, topic matching, top-up from other levels, corrupt or unwritable files |
+| `questionBank.test.js` | Saving, de-duplication, topic matching, top-up from other levels, corrupt or unwritable files, serving a stocked topic before asking Gemini |
+| `bankStore.test.js` | The database copy of the bank: loading saved questions on start, saving new ones, skipping duplicates |
+| `chat.test.js` | The AI study helper: history cleaning, validation, the per-student rate limit, errors |
 | `authController.test.js`, `authMiddleware.test.js` | Validation, duplicate emails, hashed passwords, token checks, expired and forged tokens |
 | `quizController.test.js` | Adaptive difficulty, the answer key is never sent to the browser, scoring, 403/404/409 cases |
 | `progressController.test.js` | Grouping by topic, averages, weakest-first order, recommendations, missed questions and study links |

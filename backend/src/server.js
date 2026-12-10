@@ -17,6 +17,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/courses', coursesRoutes);
 app.use('/api/quizzes', require('./routes/quizzes'));
 app.use('/api/progress', require('./routes/progress'));
+app.use('/api/chat', require('./routes/chat'));
 
 const PORT = process.env.PORT || 5000;
 
@@ -25,6 +26,13 @@ sequelize.authenticate()
     console.log('✅ Database connected');
     // Adds the explanation column to an existing database. Safe to run on every start.
     await sequelize.query('ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation TEXT');
+    // Question bank: load saved questions from the database, and keep saving new ones to it
+    try {
+      const info = await require('./services/bankStore').startBankStore();
+      console.log(`✅ Question bank ready: ${info.inDatabase} saved questions`);
+    } catch (err) {
+      console.error('Question bank could not start, quizzes will still work:', err.message);
+    }
     app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
   })
   .catch(err => {

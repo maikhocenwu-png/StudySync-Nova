@@ -113,3 +113,69 @@ test('explanations are saved and picked back; older questions without one still 
   assert.equal(picked.filter(q => q.explanation === 'Because.').length, 1);
   assert.equal(picked.filter(q => !('explanation' in q)).length, 4);
 });
+
+// =================== serving from the bank before asking Gemini ===================
+const { pickWhenStocked, setPersistence, loadIntoBank } = require('../src/services/questionBank');
+
+test('pickWhenStocked returns null until the topic has enough saved questions', () => {
+  addToBank('Linked Lists', 'beginner', makeQuestions(9));
+  assert.equal(pickWhenStocked('Linked Lists', 'beginner', 5, [], 10), null);
+  addToBank('Linked Lists', 'beginner', makeQuestions(1, 'Extra'));
+  assert.equal(pickWhenStocked('Linked Lists', 'beginner', 5, [], 10).length, 5);
+});
+
+test('pickWhenStocked only counts questions the student has not seen', () => {
+  const qs = makeQuestions(12);
+  addToBank('Linked Lists', 'beginner', qs);
+  const seen = qs.slice(0, 5).map(q => q.question);   // 7 unseen are left, below the minimum of 10
+  assert.equal(pickWhenStocked('Linked Lists', 'beginner', 5, seen, 10), null);
+  assert.equal(pickWhenStocked('Linked Lists', 'beginner', 5, seen, 7).length, 5);
+});
+
+test('pickWhenStocked uses the same difficulty only, never other levels', () => {
+  addToBank('Linked Lists', 'advanced', makeQuestions(20));
+  assert.equal(pickWhenStocked('Linked Lists', 'beginner', 5, [], 10), null);
+});
+
+test('pickWhenStocked picks different questions each time and never repeats within a quiz', () => {
+  addToBank('Linked Lists', 'beginner', makeQuestions(30));
+  const a = pickWhenStocked('Linked Lists', 'beginner', 5, [], 10);
+  assert.equal(new Set(a.map(q => q.question)).size, 5);
+});
+
+test('new questions are handed to the database store, and only the new ones', async () => {
+  const saved = [];
+  setPersistence(async (topic, difficulty, list) => { saved.push({ topic, difficulty, n: list.length }); });
+  try {
+    addToBank('Stacks', 'beginner', makeQuestions(3));
+    addToBank('Stacks', 'beginner', makeQuestions(5));   // 3 of these are duplicates
+    await new Promise(r => setImmediate(r));
+    assert.deepEqual(saved, [
+      { topic: 'Stacks', difficulty: 'beginner', n: 3 },
+      { topic: 'Stacks', difficulty: 'beginner', n: 2 }
+    ]);
+  } finally { setPersistence(null); }
+});
+
+test('a failing database store never breaks saving to the file', async () => {
+  setPersistence(async () => { throw new Error('db down'); });
+  const original = console.error; console.error = () => {};
+  try {
+    addToBank('Stacks', 'beginner', makeQuestions(2));
+    await new Promise(r => setImmediate(r));
+    assert.equal(pickFromBank('Stacks', 'beginner', 2).length, 2);
+  } finally { setPersistence(null); console.error = original; }
+});
+
+test('loadIntoBank copies database rows into the file without writing them back', async () => {
+  const saved = [];
+  setPersistence(async (...a) => { saved.push(a); });
+  try {
+    const rows = makeQuestions(4).map(q => ({ topic: 'trees', difficulty: 'beginner', ...q }));
+    assert.equal(loadIntoBank(rows), 4);
+    assert.equal(loadIntoBank(rows), 0);   // the second time nothing is new
+    assert.equal(pickFromBank('Trees', 'beginner', 4).length, 4);
+    await new Promise(r => setImmediate(r));
+    assert.equal(saved.length, 0);
+  } finally { setPersistence(null); }
+});
