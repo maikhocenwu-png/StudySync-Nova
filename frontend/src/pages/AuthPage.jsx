@@ -40,7 +40,7 @@ export default function AuthPage({ mode }) {
       <section className="auth-intro">
         <h1 className="page-title"><span>Practice the way exams ask.</span></h1>
         <p className="lead">
-          Pick your Brooklyn College CS courses, take short quizzes on each topic, and see what to review
+          Pick your Brooklyn College courses, take short quizzes on each topic, and see what to review
           after every attempt.
         </p>
         <AiNotice />

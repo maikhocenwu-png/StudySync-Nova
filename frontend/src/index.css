@@ -178,8 +178,12 @@ a:hover { color: var(--blue-dark); }
 .course-actions { display: flex; align-items: center; gap: 1rem; flex: none; }
 
 /* ---------- forms ---------- */
-.auth-wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: start; padding-top: 1rem; }
-.auth-card { margin: 0; }
+.page-narrow { max-width: 46rem; margin: 0 auto; }
+.auth-wrap { max-width: 34rem; margin: 0 auto; padding-top: 1rem; }
+.auth-intro { text-align: center; }
+.auth-intro .lead { margin-left: auto; margin-right: auto; }
+.auth-intro .ai-notice { justify-content: center; text-align: left; margin-left: auto; margin-right: auto; }
+.auth-card { margin: 1.5rem 0 0; }
 .switch { margin: 1rem 0 0; }
 .field { margin-bottom: 1rem; }
 .field label { display: block; font-weight: 700; margin-bottom: .25rem; }
@@ -246,7 +250,6 @@ tbody th { font-weight: 700; }
 .footer p { max-width: 70ch; margin: 0 auto; }
 
 @media (max-width: 760px) {
-  .auth-wrap { grid-template-columns: 1fr; gap: 1.5rem; }
   .nav-links { order: 3; flex-basis: 100%; }
   .nav-user { margin-left: auto; }
   .course-row { flex-wrap: wrap; }
@@ -260,4 +263,3 @@ tbody th { font-weight: 700; }
 
 /* keep reading-heavy blocks a comfortable width on wide screens */
 .question, .setting, .explain { max-width: 64rem; }
-.panel:has(.setting), .panel:has(#preview-heading) { max-width: 48rem; }

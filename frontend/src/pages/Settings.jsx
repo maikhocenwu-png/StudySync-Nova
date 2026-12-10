@@ -27,7 +27,7 @@ export default function Settings() {
   }
 
   return (
-    <>
+    <div className="page-narrow">
       <h1 className="page-title"><span>Settings</span></h1>
       <p className="lead">Change how StudySync Nova looks. Changes apply right away and are saved on this device.</p>
 
@@ -56,6 +56,6 @@ export default function Settings() {
           removes the item that was added most recently.
         </p>
       </section>
-    </>
+    </div>
   );
 }
