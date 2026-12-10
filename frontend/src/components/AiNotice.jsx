@@ -4,7 +4,7 @@ export default function AiNotice({ children }) {
     <p className="ai-notice">
       <span className="ai-mark" aria-hidden="true">AI</span>
       <span>
-        {children || 'Quiz questions are written by AI (Google Gemini). They can be wrong, so check anything surprising against your class notes.'}
+        {children || 'Quiz questions are written by AI (Google Gemini). They can be wrong, so check anything suspicious against your class notes.'}
       </span>
     </p>
   );

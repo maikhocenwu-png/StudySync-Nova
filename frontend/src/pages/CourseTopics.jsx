@@ -22,7 +22,7 @@ export default function CourseTopics() {
   }, [id, request]);
 
   if (error) return <p className="error" role="alert">{error}</p>;
-  if (!topics) return <p className="muted" role="status">Loading…</p>;
+  if (!topics) return <p className="muted" role="status">Loading topics… The first time anyone opens a course, AI writes its topic list, which can take a few seconds.</p>;
 
   return (
     <>

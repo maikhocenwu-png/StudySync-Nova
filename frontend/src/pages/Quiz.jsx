@@ -119,7 +119,7 @@ function QuizSession({ quizData }) {
     <>
       <h1 className="page-title"><span>{quiz.topic}</span></h1>
       <p className="muted">Difficulty: {quiz.difficulty}</p>
-      <AiNotice>{SOURCE_LABEL[source] || SOURCE_LABEL.gemini}. AI can make mistakes, so check anything surprising against your class notes.</AiNotice>
+      <AiNotice>{SOURCE_LABEL[source] || SOURCE_LABEL.gemini}. AI can make mistakes, so check anything suspicious against your class notes.</AiNotice>
 
       <div className="stack">
         {questions.map((q, n) => (
