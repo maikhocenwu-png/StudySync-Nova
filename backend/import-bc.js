@@ -1,6 +1,7 @@
 // Adds every course from data/bc-catalog.json (made by fetch-bc-catalog.js) to the database.
 //
 //   node import-bc.js         adds missing courses and fills in department/credits/description
+//   node import-bc.js --update-names   also replaces abbreviated names with the full official titles
 //   node import-bc.js --sql   writes SQL files to data/sql/ instead, for the Supabase SQL editor
 //                             (use this if your network blocks the database port)
 //
@@ -11,6 +12,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const FILE = path.join(__dirname, 'data', 'bc-catalog.json');
+const UPDATE_NAMES = process.argv.includes('--update-names');
+// The courses in catalog.js have hand-picked names and topics: never rename those
+const OWN_CODES = new Set(require('./catalog').map((c) => c.code));
 
 function loadCatalog() {
   if (!fs.existsSync(FILE)) {
@@ -37,6 +41,7 @@ async function importIntoDatabase(catalog) {
         continue;
       }
       const patch = {};
+      if (UPDATE_NAMES && !OWN_CODES.has(row.code) && course.name !== row.name) patch.name = row.name;
       if (!course.department) patch.department = row.department;
       if (!course.credits && row.credits) patch.credits = row.credits;
       if (!course.description && row.description) patch.description = row.description;
@@ -85,9 +90,12 @@ added as (
 )
 update courses set department = coalesce(courses.department, v.department),
                    credits = coalesce(courses.credits, v.credits),
+                   name = case when ${UPDATE_NAMES} and courses.code not in (${[...OWN_CODES].map((c) => sql(c)).join(', ')}) then v.name else courses.name end,
                    updated_at = now()
 from v
-where courses.code = v.code and (courses.department is null or courses.credits is null);
+where courses.code = v.code
+  and (courses.department is null or courses.credits is null
+       or (${UPDATE_NAMES} and courses.name <> v.name and courses.code not in (${[...OWN_CODES].map((c) => sql(c)).join(', ')})));
 
 select count(*) as courses_now from courses;
 `;

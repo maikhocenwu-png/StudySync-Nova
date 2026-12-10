@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const CATALOG_ID = 'mjd8vUckBzuKeAO0Mkh3';
 const BASE = 'https://app.coursedog.com/api/v1/cm/bkl01/courses/search/%24filters';
-const COLUMNS = ['displayName', 'description', 'name', 'courseNumber', 'subjectCode', 'code', 'career',
+const COLUMNS = ['displayName', 'description', 'name', 'longName', 'courseNumber', 'subjectCode', 'code', 'career',
   'status', 'credits', 'departments'].join('%2C');
 const PAGE = 1000;
 
@@ -33,7 +33,9 @@ function toRow(c) {
   const credits = c.credits && c.credits.creditHours ? c.credits.creditHours.min : null;
   return {
     code: normalizeCode(c.code),
-    name: String(c.name || '').trim(),
+    // longName is the full title ("Environmental Aspects of Urban Soils"); name is a short registrar
+    // abbreviation ("Env Aspects of Urban Soils"), so it is only the fallback
+    name: String(c.longName || c.name || '').replace(/\s+/g, ' ').trim(),
     department: dept || 'Other',
     credits: credits === null || credits === undefined ? null : String(credits),
     description: String(c.description || '').replace(/\s+/g, ' ').trim().slice(0, 450),
