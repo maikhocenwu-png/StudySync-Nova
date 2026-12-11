@@ -21,10 +21,17 @@ const normalizeCode = (s) => String(s || '').replace(/\./g, '').replace(/\s+/g, 
 // Placeholder rows (generic electives, transfer credit, test codes) are not real classes to study
 const PLACEHOLDER_SUBJECTS = /^(UNAS|UNASN|STABD|STABN|PERM|WIU|XCRC|SPCL|ELEC|GTWY|CDSK|COPT|DEPR|FC..|RC..|PWKF|TWKF|PIMA)\b/;
 
+// Hidden on the college website for other reasons (workshops and one course it does not list)
+const NOT_ON_WEBSITE = new Set(['DESW 1010', 'DESW 2000', 'DESW 2020', 'ESLR 1020', 'FINC 2300']);
+
 function isRealCourse(row) {
   if (!/^[A-Z]+ \d{4}[A-Z]?$/.test(row.code)) return false;           // drops 1000ER, W1000, X1 ...
   if (PLACEHOLDER_SUBJECTS.test(row.code)) return false;
-  if (/^(Elective|Transfer)/i.test(row.desc) && row.desc.length < 20) return false;
+  if (/^(Elective|Transfer)/i.test(row.description) && row.description.length < 20) return false;
+  // Generic elective / transfer-credit entries (ACCT 1000E, ENGL 1002E, ...) and a few workshops are not real classes;
+  // the college's own website does not list them either
+  if (NOT_ON_WEBSITE.has(row.code)) return false;
+  if (/\d{4}[AERX]$/.test(row.code) && /\b(elective|elect|elec|credits?|transfer|skills)\b/i.test(row.name)) return false;
   return true;
 }
 
